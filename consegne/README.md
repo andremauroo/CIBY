@@ -7,8 +7,9 @@ Materiali del progetto CIBY per Fondamenti di Human-Computer Interaction al Poli
 | C1 — Individuazione dei bisogni | 12 ottobre 2026 | [Presentazione e documenti di ricerca](C1/README.md) |
 | C2 — Raffinamento e focus | 26 ottobre 2026 | [Presentazione PDF e materiali della C2](C2/README.md) |
 | C3 — Task, storyboard e primi prototipi | 16 novembre 2026 | [Presentazione, storyboard e due prototipi](C3/README.md) |
+| C4 — Raffinamento del prototipo | 9 dicembre 2026 | [Prototipo raffinato e preparazione della valutazione](C4/README.md) · In preparazione |
 
-Le cartelle mantengono la struttura e i materiali delle singole consegne. La C3 comprende la presentazione PDF con HTA, TDH, flussi e confronto motivato, lo storyboard a otto vignette su A4 e i due prototipi Figma. Il touch è la modalità principale; la voce è una traccia secondaria da sviluppare.
+Per riprendere il lavoro sulla C4, i tre task e il confronto tra touch e voce sono nella [C3](C3/README.md). Le personas, gli scenari e i bisogni da cui derivano sono nella [C2](C2/README.md).
 
 [Sito web del progetto e accessi alle consegne](https://andremauroo.github.io/CIBY/).
 

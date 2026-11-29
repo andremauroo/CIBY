@@ -20,9 +20,11 @@ Le cinque schede seguono una struttura comune e conservano i codici delle eviden
 
 Le durate complessive stimate sono distinte dalla durata delle registrazioni disponibili. I materiali riportano i membri effettivamente presenti e il grado di riscontro delle citazioni. I limiti del campione e delle procedure sono descritti nei report e nella presentazione.
 
-## Altro
+## Materiali di ricerca
 
 - [Sondaggio — questionario e risultati aggregati](altro/Sondaggio.pdf): rilevazione dell’8 ottobre 2026, 45 risposte; stessa base dati della presentazione.
 - [Traccia delle interviste](altro/Traccia_intervista.pdf): schema comune di 18 domande semistrutturate, approfondimenti e adattamento per utente esperto/guida.
 
 Gli originali dei consensi firmati e le registrazioni sono conservati separatamente dai materiali pubblicati.
+
+[Torna alle consegne](../README.md) · [Torna al progetto](../../README.md)

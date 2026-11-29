@@ -9,8 +9,10 @@ Materiali del progetto CIBY per la consegna del 26 ottobre 2026. Il focus è la 
 
 La presentazione raccoglie la nuova attività con P02, l'analisi tematica C1–C2, i bisogni selezionati, personas e scenari, il confronto delle idee e la soluzione scelta, con nome e value proposition.
 
-## Altro
+## Materiali di supporto
 
 - [Diario originale P02](altro/P02-diario-originale.md): appunti del 21–26 ottobre, informazioni sul metodo e chiarimento sul rinvio della bowl.
 
 Il diario P02 è un'attività reale, integrata con i [report C1](../C1/README.md). Personas e scenari sono sintesi progettuali. L'organizzazione dei pasti intorno agli allenamenti rimane una possibilità da approfondire; le simulazioni considerate durante il lavoro non costituiscono dati raccolti con utenti.
+
+[Torna alle consegne](../README.md) · [Torna al progetto](../../README.md)
