@@ -14,6 +14,11 @@ Partiamo dal prototipo touch su smartphone e dal confronto con il prototipo a vo
 | T2 · Cena praticabile | Scegliere una cena compatibile con gli alimenti disponibili, il tempo e l'impegno. |
 | T3 · Cambio di programma | Riorganizzare un pasto e assegnare un nuovo utilizzo agli ingredienti quando cambiano i programmi. |
 
+## Materiali per le prove
+
+- [Prototipo touch C4](https://www.figma.com/proto/qMvWetgug1PO1HhP2BMInW?page-id=0%3A1&node-id=3-33&starting-point-node-id=3%3A33&scaling=scale-down) per i tre task della consegna.
+- [Pagina per le prove di usabilità](https://andremauroo.github.io/CIBY/consegne/C4/prototipi/CIBY-Test.html) per aprire il prototipo e provare anche l'inserimento libero di un alimento in Dispensa.
+
 ## Riscontri da riprendere nella C4
 
 Il foglio MAGGICAL raccoglie i riscontri di C2 e C3. Nella C3 sono stati apprezzati la pertinenza dei task, il metodo, gli storyboard e la coerenza dei flussi con i task. Nella C2 sono state valutate positivamente la soluzione finale e la proposta di valore.
