@@ -1,6 +1,6 @@
 # C4 — Raffinamento del prototipo
 
-**In preparazione · Scadenza: 8 dicembre 2026 secondo la [traccia C4](https://drive.google.com/file/d/1FHB8MsNXWwVJ639Do0mnqQArOcTX3K7A/view)**
+**Scadenza 8 dicembre 2026 · In preparazione**
 
 Raffiniamo il prototipo di CIBY perché una persona esterna al gruppo possa navigarlo ed eseguire autonomamente i tre task della C3.
 
