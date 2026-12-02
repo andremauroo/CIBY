@@ -31,6 +31,6 @@ La barra inferiore a pillola mantiene visibili le tre destinazioni principali. I
 
 ## Dal riscontro alla scelta
 
-Il feedback C3 chiedeva di chiarire l’architettura complessiva: la barra e la ripartizione Oggi–Dispensa–Pasti danno un posto riconoscibile alle attività. Chiedeva anche di approfondire l’analisi dei task: per questo distinguiamo, per ciascuno, la decisione, le informazioni necessarie e il riscontro a schermo. Rispetto alla C2, separiamo i risultati della ricerca dalle ipotesi e dai dati dimostrativi: alimenti, quantità, date e ricette della prova non sono dati raccolti da utenti. Il diario di una sola persona non permette di generalizzare la frequenza dei comportamenti osservati.
+Il feedback C3 chiedeva di chiarire l’architettura complessiva: la barra e la ripartizione Oggi–Dispensa–Pasti danno un posto riconoscibile alle attività. Chiedeva anche di approfondire l’analisi dei task: per questo distinguiamo, per ciascuno, la decisione, le informazioni necessarie e il riscontro a schermo. Rispetto alla C2, separiamo i risultati della ricerca dalle ipotesi e dai dati dimostrativi: alimenti, quantità, date e ricette della prova non sono dati raccolti da utenti. Nel [diario C2](../C2/altro/P02-diario-originale.md) una persona ha rinviato una bowl dal venerdì al sabato: è un esempio concreto del bisogno di spostare un pasto senza perdere di vista gli ingredienti (T3), non una stima di quanto spesso accada.
 
 [Riferimenti C3](../C3/README.md) · [Guida per la valutazione euristica](Guida-valutazione-euristica.md) · [Materiali C4](README.md)
