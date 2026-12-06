@@ -3,11 +3,11 @@ import ShoppingList from "./ShoppingList";
 import { addShoppingIngredients, type ShoppingItem } from "./shopping";
 import { catalogMeals } from "./catalog";
 import RecipeCatalog from "./RecipeCatalog";
-import CompareMeals from "./CompareMeals";
+import CompareMeals, { type Focus } from "./CompareMeals";
 import Onboarding from "./Onboarding";
 import WeekPlan from "./WeekPlan";
 import StockAll from "./StockAll";
-import { scenarios } from "./scenarios";
+import { buildUsabilityScenario, scenarios } from "./scenarios";
 import FridgySetup from "./FridgySetup";
 import {
   askFridgy,
@@ -23,7 +23,7 @@ import {
   type FridgySettings,
 } from "./fridgy";
 import { asset, Button, Modal, FoodImage, ExpiryChip } from "./components";
-import { CookSummary, MealNeedsList } from "./MealParts";
+import { CookSummary, ImpactSummary, MealNeedsList } from "./MealParts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   initialState,
@@ -45,6 +45,7 @@ import {
   mealNeeds,
   nextMeal,
   occasionLabel,
+  planImpact,
   stockPurchases,
   dishArt,
   parseQuantity,
@@ -79,6 +80,29 @@ type Message = {
 const aiGreeting =
   "Ciao! Vedo dispensa, pasti e lista della spesa. Dimmi cosa ti serve: un’idea per stasera, un cambio di programma, cosa usare per primo.";
 export default function App() {
+  const [session, setSession] = useState<number | null>(null);
+  return (
+    <Ciby
+      key={session ?? "personal"}
+      testing={session !== null}
+      onStartTrial={() => setSession(0)}
+      onRestartTrial={() => setSession((current) => (current ?? 0) + 1)}
+      onExitTrial={() => setSession(null)}
+    />
+  );
+}
+
+function Ciby({
+  testing,
+  onStartTrial,
+  onRestartTrial,
+  onExitTrial,
+}: {
+  testing: boolean;
+  onStartTrial: () => void;
+  onRestartTrial: () => void;
+  onExitTrial: () => void;
+}) {
   const [theme, setTheme] = useTheme();
   const [aiFailure, setAiFailure] = useState<{
     text: string;
@@ -92,19 +116,29 @@ export default function App() {
     date: string;
     slot: MealSlot;
   } | null>(null);
-  function openCatalog(id: string | null = null, query = "") {
+  /** Search and filter of the recipe book, kept when coming back to it. */
+  const [catalogMemory, setCatalogMemory] = useState({
+    query: "",
+    filter: "Tutte",
+  });
+  function openCatalog(id: string | null = null, query?: string) {
     setCatalogInitialId(id);
-    setCatalogQuery(query);
+    setCatalogQuery(query ?? catalogMemory.query);
+    if (query !== undefined) setCatalogMemory((m) => ({ ...m, query }));
     setCatalogOpen(true);
   }
   const [compareOpen, setCompareOpen] = useState(false);
+  /** T1 → T2: the food the person started from and the time available. */
+  const [compareFocus, setCompareFocus] = useState<Focus>(null);
+  const [timeLimit, setTimeLimit] = useState(30);
+  const [weekDay, setWeekDay] = useState<string | undefined>(undefined);
   const [fridgy, setFridgy] = useState<FridgySettings | null>(
-    loadFridgySettings,
+    () => (testing ? null : loadFridgySettings()),
   );
   const [fridgyFromFile, setFridgyFromFile] = useState(false);
   const [fridgySetup, setFridgySetup] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const savedChat = useRef(loadChat<Message>()).current;
+  const [savedChat] = useState(() => (testing ? null : loadChat<Message>()));
   const [doneActions, setDoneActions] = useState<string[]>(
     savedChat?.done || [],
   );
@@ -117,7 +151,11 @@ export default function App() {
   // end-to-end flows start from the home screen.
   const [showIntro, setShowIntro] = useState(() => {
     try {
-      return !navigator.webdriver && !localStorage.getItem("ciby-intro-seen");
+      return (
+        !testing &&
+        !navigator.webdriver &&
+        !localStorage.getItem("ciby-intro-seen")
+      );
     } catch {
       return false;
     }
@@ -131,6 +169,7 @@ export default function App() {
     }
   }
   const [state, setState] = useState<State>(() => {
+    if (testing) return buildUsabilityScenario();
     try {
       return parseState(localStorage.getItem("ciby-v1"));
     } catch {
@@ -181,11 +220,13 @@ export default function App() {
         },
       ],
   );
-  useEffect(() => saveChat(messages, doneActions), [messages, doneActions]);
+  useEffect(() => {
+    if (!testing) saveChat(messages, doneActions);
+  }, [testing, messages, doneActions]);
   // Development: the personal key file replaces pasting the key every session.
   // Automated tests never read it.
   useEffect(() => {
-    if (!import.meta.env.DEV || navigator.webdriver) return;
+    if (testing || !import.meta.env.DEV || navigator.webdriver) return;
     let active = true;
     void loadLocalFridgy(loadFridgySettings()).then((settings) => {
       if (!active || !settings) return;
@@ -201,7 +242,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [testing]);
   const [draft, setDraft] = useState("");
   const [chatServings, setChatServings] = useState(2);
   const [chatTime, setChatTime] = useState(20);
@@ -211,13 +252,19 @@ export default function App() {
   const log = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
   useEffect(() => {
+    if (!testing) return;
+    heading.current?.focus();
+    window.scrollTo({ top: 0 });
+  }, [testing]);
+  useEffect(() => {
+    if (testing) return;
     try {
       localStorage.setItem("ciby-v1", JSON.stringify(state));
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
-  }, [state]);
+  }, [testing, state]);
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
@@ -369,17 +416,53 @@ export default function App() {
     );
   }
   /** Change the recipe of the next meal, keeping its occasion. */
+  /** Pure version, used both to apply and to preview a change (T3). */
+  function withNextReplaced(s: State, recipe: RecipeRef, servings: number) {
+    if (!next)
+      return {
+        ...s,
+        week: [
+          ...s.week.filter((m) => !(m.date === isoDay(0) && m.slot === "Cena")),
+          {
+            id: weekId(),
+            date: isoDay(0),
+            slot: "Cena" as MealSlot,
+            recipe,
+            servings,
+          },
+        ],
+      };
+    return {
+      ...s,
+      week: s.week.map((m) =>
+        m.id === next.id ? { ...m, recipe, servings } : m,
+      ),
+    };
+  }
   function replaceNext(recipe: RecipeRef, servings: number) {
     if (!next) return planMeal(recipe, isoDay(0), "Cena", servings);
     return change(
-      (s) => ({
-        ...s,
-        week: s.week.map((m) =>
-          m.id === next.id ? { ...m, recipe, servings } : m,
-        ),
-      }),
+      (s) => withNextReplaced(s, recipe, servings),
       `${mealInfo(recipe).title}: ${occasionLabel(next).toLowerCase()}. Scorte invariate.`,
     );
+  }
+  function withMealMoved(
+    s: State,
+    id: string,
+    date: string,
+    slot: MealSlot,
+    servings?: number,
+  ): State {
+    return {
+      ...s,
+      week: s.week
+        .filter((m) => m.id === id || !(m.date === date && m.slot === slot))
+        .map((m) =>
+          m.id === id
+            ? { ...m, date, slot, servings: servings ?? m.servings }
+            : m,
+        ),
+    };
   }
   function moveMeal(
     id: string,
@@ -388,16 +471,7 @@ export default function App() {
     servings?: number,
   ) {
     return change(
-      (s) => ({
-        ...s,
-        week: s.week
-          .filter((m) => m.id === id || !(m.date === date && m.slot === slot))
-          .map((m) =>
-            m.id === id
-              ? { ...m, date, slot, servings: servings ?? m.servings }
-              : m,
-          ),
-      }),
+      (s) => withMealMoved(s, id, date, slot, servings),
       `Pasto spostato: ${occasionLabel({ date, slot }).toLowerCase()}. Gli ingredienti restano disponibili.`,
     );
   }
@@ -775,6 +849,22 @@ export default function App() {
             {tab === "Fridgy" ? <img src={asset("7029a.svg")} alt="" /> : "M"}
           </button>
         </header>
+        {testing && (
+          <section className="task-card trial-toolbar" aria-label="Sessione di prova">
+            <div>
+              <small>Sessione di prova</small>
+              <p>Le modifiche valgono solo per questa prova.</p>
+            </div>
+            <div className="trial-actions">
+              <button className="text-button" onClick={onRestartTrial}>
+                Ricomincia la prova
+              </button>
+              <button className="text-button" onClick={onExitTrial}>
+                Esci dalla prova
+              </button>
+            </div>
+          </section>
+        )}
         {storageError && (
           <p className="storage-warning" role="alert">
             Il browser non consente il salvataggio. Le modifiche resteranno solo
@@ -1158,12 +1248,14 @@ export default function App() {
                       : `AI attiva · ${providers[fridgy.provider].label}, ${fridgy.model}${fridgyFromFile ? " · chiave dal file locale" : ""}. Fridgy vede dispensa, pasti e spesa; le modifiche le confermi tu.`
                     : "Demo conversazionale, senza AI generativa. Le proposte si basano sulle scorte indicate."}
                 </p>
-                <button
-                  className="text-button"
-                  onClick={() => setFridgySetup(true)}
-                >
-                  {fridgy ? "Impostazioni AI" : "Attiva l’AI gratuita"}
-                </button>
+                {!testing && (
+                  <button
+                    className="text-button"
+                    onClick={() => setFridgySetup(true)}
+                  >
+                    {fridgy ? "Impostazioni AI" : "Attiva l’AI gratuita"}
+                  </button>
+                )}
               </div>
               <button
                 className="text-button"
@@ -1321,9 +1413,27 @@ export default function App() {
                   Settimana <span>{nextMeals.length}</span>
                 </button>
               </div>
+              <div className="pasti-tools">
+                <button onClick={() => openCatalog()}>
+                  <span aria-hidden="true">📖</span> Ricettario
+                </button>
+                <button onClick={openShopping}>
+                  <span aria-hidden="true">🛒</span> Spesa
+                  <span className="count">
+                    {state.shopping.filter((i) => !i.checked).length}
+                  </span>
+                </button>
+              </div>
               {mealsView === "week" ? (
                 <WeekPlan
                   state={state}
+                  // Until the person picks a day, open on the next planned meal.
+                  day={weekDay ?? next?.date}
+                  onDayChange={setWeekDay}
+                  onGoShopping={openShopping}
+                  shoppingCount={
+                    state.shopping.filter((i) => !i.checked).length
+                  }
                   onAdd={(date, slot) => setWeekPick({ date, slot })}
                   onMove={(id, date, slot) => moveMeal(id, date, slot)}
                   onRemove={(id) =>
@@ -1444,6 +1554,30 @@ export default function App() {
                           </div>
                           <section className="card impact">
                             <h2>Prima di spostare</h2>
+                            {target?.taken && (
+                              <p className="warning occupied-warning">
+                                <span aria-hidden="true">! </span>Questa
+                                occasione è occupata da{" "}
+                                {mealInfo(target.taken.recipe).title}.
+                                Confermando, quel pasto verrà tolto dal
+                                calendario.
+                              </p>
+                            )}
+                            {(servings !== next.servings || target?.taken) &&
+                              target && (
+                                <ImpactSummary
+                                  rows={planImpact(
+                                    state,
+                                    withMealMoved(
+                                      state,
+                                      next.id,
+                                      target.date,
+                                      target.slot,
+                                      servings,
+                                    ),
+                                  )}
+                                />
+                              )}
                             <p>
                               Il pasto resta nel calendario e impegna gli
                               ingredienti una sola volta. Con{" "}
@@ -1538,6 +1672,15 @@ export default function App() {
         <RecipeCatalog
           initialId={catalogInitialId}
           initialQuery={catalogQuery}
+          initialFilter={catalogMemory.filter}
+          maxTime={timeLimit}
+          onMaxTimeChange={setTimeLimit}
+          onRemember={(query, filter) => setCatalogMemory({ query, filter })}
+          onCompare={(focus) => {
+            setCompareFocus(focus);
+            setCatalogOpen(false);
+            setCompareOpen(true);
+          }}
           foods={state.foods}
           favoriteIds={state.favoriteIds}
           onToggleFavorite={(id) =>
@@ -1583,6 +1726,31 @@ export default function App() {
           foods={state.foods}
           current={next?.recipe ?? null}
           initialServings={next?.servings ?? 2}
+          title={
+            next
+              ? `Confronta per ${occasionLabel(next).toLowerCase()}`
+              : "Confronta le opzioni"
+          }
+          focus={compareFocus}
+          onFocusChange={setCompareFocus}
+          maxTime={timeLimit}
+          onMaxTimeChange={setTimeLimit}
+          impactFor={
+            next
+              ? (id, servings) => (
+                  <ImpactSummary
+                    rows={planImpact(
+                      state,
+                      withNextReplaced(state, id, servings),
+                    )}
+                  />
+                )
+              : undefined
+          }
+          onCatalog={() => {
+            setCompareOpen(false);
+            openCatalog(null, compareFocus?.name);
+          }}
           onClose={() => setCompareOpen(false)}
           onPostpone={() => {
             setCompareOpen(false);
@@ -2002,7 +2170,14 @@ export default function App() {
           </Button>
         </Modal>
       )}
-      {showSettings && (
+      {showSettings && testing && (
+        <Modal title="Sessione di prova" onClose={() => setShowSettings(false)}>
+          <p>Puoi ricominciare con gli stessi dati di esempio o tornare ai tuoi dati.</p>
+          <Button onClick={onRestartTrial}>Ricomincia la prova</Button>
+          <Button secondary onClick={onExitTrial}>Esci dalla prova</Button>
+        </Modal>
+      )}
+      {showSettings && !testing && (
         <Modal
           title="Il tuo prototipo"
           onClose={() => {
@@ -2044,6 +2219,14 @@ export default function App() {
               in questo browser.
             </small>
           </fieldset>
+          <section className="scenario-picker" aria-labelledby="trial-title">
+            <h3 id="trial-title">Prova di usabilità</h3>
+            <p className="footnote">
+              Parti da Oggi con una dispensa e due pasti di esempio. Potrai
+              ricominciare la prova o tornare ai tuoi dati.
+            </p>
+            <Button onClick={onStartTrial}>Avvia la prova</Button>
+          </section>
           <p>
             Per una nuova sessione di prova puoi ripristinare le scorte di
             esempio. Il ripristino elimina anche preferiti e lista della spesa.

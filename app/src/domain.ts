@@ -1124,3 +1124,55 @@ export function dishArt(title: string) {
     if (pattern.test(t)) return file;
   return "dish-frittata.svg";
 }
+
+/**
+ * T3: consequences of a change to the calendar, before confirming it.
+ * Compares the balance of two states ingredient by ingredient: quantities
+ * assigned to planned meals, quantities left without a use, purchases needed.
+ */
+export function planImpact(before: State, after: State, today = new Date()) {
+  const a = new Map(weekBalance(before, today).map((b) => [b.key, b]));
+  const b = new Map(weekBalance(after, today).map((x) => [x.key, x]));
+  const keys = [...new Set([...a.keys(), ...b.keys()])];
+  return keys
+    .map((key) => {
+      const x = a.get(key);
+      const y = b.get(key);
+      const unit = (y || x)!.unit;
+      return {
+        key,
+        label: (y || x)!.label,
+        unit,
+        assigned: [x?.need ?? 0, y?.need ?? 0] as const,
+        free: [x?.free ?? 0, y?.free ?? 0] as const,
+        missing: [x?.missing ?? 0, y?.missing ?? 0] as const,
+      };
+    })
+    .filter(
+      (r) =>
+        r.assigned[0] !== r.assigned[1] ||
+        r.free[0] !== r.free[1] ||
+        r.missing[0] !== r.missing[1],
+    );
+}
+
+/** Facts shown on every recipe card, computed the same way for both recipe books. */
+export function recipeFacts(ref: RecipeRef, servings: number, foods: Food[]) {
+  const info = mealInfo(ref);
+  const lines = mealNeeds(ref, servings);
+  return {
+    time: info.time,
+    effort: info.effort,
+    missing: lines
+      .filter(
+        (l) =>
+          l.verified &&
+          l.key &&
+          l.amount !== null &&
+          stockOf(foods, l.key) < l.amount,
+      )
+      .map((l) => l.name),
+    toConfirm: lines.filter((l) => !l.verified).length,
+    keys: lines.flatMap((l) => (l.key ? [l.key] : [])),
+  };
+}

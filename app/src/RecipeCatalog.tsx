@@ -5,11 +5,13 @@ import {
   isoDay,
   mealInfo,
   occasionLabel,
+  recipeFacts,
+  canonical,
   upcomingMeals,
   type MealSlot,
   type WeekMeal,
 } from "./domain";
-import { MealNeedsList } from "./MealParts";
+import { MealNeedsList, RecipeFacts } from "./MealParts";
 import {
   catalogMeals,
   catalogSearch,
@@ -32,7 +34,20 @@ export default function RecipeCatalog({
   week = [],
   planTarget = null,
   onPlan,
+  initialFilter = "Tutte",
+  maxTime = 30,
+  onMaxTimeChange,
+  onRemember,
+  onCompare,
 }: {
+  initialFilter?: string;
+  /** Time limit shared with the comparison; 30 means no limit. */
+  maxTime?: number;
+  onMaxTimeChange?: (minutes: number) => void;
+  /** Keep search and filter for the next time the recipe book is opened. */
+  onRemember?: (query: string, filter: string) => void;
+  /** Compare computable preparations that use this ingredient. */
+  onCompare?: (focus: { key: string; name: string }) => void;
   onClose: () => void;
   /** Use this recipe for the next meal of the calendar. */
   onSelect: (meal: CatalogMeal, servings: number) => void;
@@ -56,8 +71,17 @@ export default function RecipeCatalog({
     meal: CatalogMeal,
   ) => void;
 }) {
-  const [query, setQuery] = useState(initialQuery);
-  const [filter, setFilter] = useState("Tutte");
+  const [query, setQueryState] = useState(initialQuery);
+  const [filter, setFilterState] = useState(initialFilter);
+  const setQuery = (value: string) => {
+    setQueryState(value);
+    onRemember?.(value, filter);
+  };
+  const setFilter = (value: string) => {
+    setFilterState(value);
+    onRemember?.(query, value);
+  };
+  const focusKey = canonical(query);
   const [selected, setSelected] = useState<string | null>(initialId);
   const [selection, setSelection] = useState<number[] | null>(null);
   const [feedback, setFeedback] = useState("");
@@ -88,7 +112,8 @@ export default function RecipeCatalog({
       (m) =>
         catalogSearch(m, query) &&
         (filter !== "Preferite" || favoriteIds.includes(m.id)) &&
-        (filter !== "Dalla dispensa" || recognizedFoods(m, foods).length > 0),
+        (filter !== "Dalla dispensa" || recognizedFoods(m, foods).length > 0) &&
+        (maxTime >= 30 || (m.minutes !== null && m.minutes <= maxTime)),
     )
     .sort(
       (a, b) =>
@@ -287,6 +312,23 @@ export default function RecipeCatalog({
               </button>
             ))}
           </div>
+          {onMaxTimeChange && (
+            <div
+              className="segmented catalog-time"
+              role="group"
+              aria-label="Tempo disponibile"
+            >
+              {[15, 30].map((n) => (
+                <button
+                  key={n}
+                  aria-pressed={n === 30 ? maxTime >= 30 : maxTime === n}
+                  onClick={() => onMaxTimeChange(n)}
+                >
+                  {n === 30 ? "Qualsiasi tempo" : `Entro ${n} min`}
+                </button>
+              ))}
+            </div>
+          )}
           <label className="catalog-search">
             Cerca per titolo o ingrediente
             <input
@@ -295,8 +337,26 @@ export default function RecipeCatalog({
               placeholder="Per esempio pasta, tomato…"
             />
           </label>
+          {focusKey && onCompare && (
+            <button
+              className="catalog-compare"
+              onClick={() => onCompare({ key: focusKey, name: query.trim() })}
+            >
+              <span aria-hidden="true">⇄</span>
+              <span>
+                <strong>
+                  Confronta preparazioni con {query.trim().toLowerCase()}
+                </strong>
+                <small>
+                  Quantità calcolate sulle tue scorte
+                  {maxTime < 30 ? `, entro ${maxTime} minuti` : ""}
+                </small>
+              </span>
+            </button>
+          )}
           <p className="catalog-results" role="status">
             {visible.length} ricette
+            {maxTime < 30 ? ` entro ${maxTime} minuti` : ""}
             {filter === "Dalla dispensa"
               ? " con almeno un ingrediente riconosciuto"
               : ""}
@@ -317,14 +377,25 @@ export default function RecipeCatalog({
                       Salvata tra le preferite
                     </span>
                   )}
+                  {(() => {
+                    const f = recipeFacts(`catalog:${m.id}`, 2, foods);
+                    return (
+                      <RecipeFacts
+                        inline
+                        time={f.time}
+                        missing={f.missing}
+                        toConfirm={f.toConfirm}
+                        uses={
+                          focusKey && f.keys.includes(focusKey)
+                            ? query.trim()
+                            : null
+                        }
+                      />
+                    );
+                  })()}
                   <small>
-                    {m.ingredients.length} ingredienti ·{" "}
-                    {m.minutes === null
-                      ? "Tempo non disponibile"
-                      : `circa ${m.minutes} min`}
-                  </small>
-                  <small>
-                    {m.region} · {m.sourceName}
+                    {m.ingredients.length} ingredienti · {m.region} ·{" "}
+                    {m.sourceName}
                   </small>
                   <small>
                     {recognized.length
@@ -347,11 +418,30 @@ export default function RecipeCatalog({
                   ? "Apri una ricetta e tocca Salva ricetta per ritrovarla qui."
                   : "Prova un altro ingrediente o cambia filtro. Il ricettario contiene ancora poche ricette."}
               </p>
+              <div className="compare-relax">
+                {maxTime < 30 && onMaxTimeChange && (
+                  <Button secondary onClick={() => onMaxTimeChange(30)}>
+                    Togli il limite di {maxTime} minuti
+                  </Button>
+                )}
+                {focusKey && onCompare && (
+                  <Button
+                    secondary
+                    onClick={() =>
+                      onCompare({ key: focusKey, name: query.trim() })
+                    }
+                  >
+                    Confronta le preparazioni CIBY con{" "}
+                    {query.trim().toLowerCase()}
+                  </Button>
+                )}
+              </div>
               <button
                 className="text-button"
                 onClick={() => {
-                  setFilter("Tutte");
-                  setQuery("");
+                  setFilterState("Tutte");
+                  setQueryState("");
+                  onRemember?.("", "Tutte");
                 }}
               >
                 Mostra tutte le ricette

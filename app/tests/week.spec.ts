@@ -45,7 +45,7 @@ test("un pasto con ingredienti mancanti porta gli acquisti nella spesa", async (
     .locator(".compare-card", { hasText: "Bowl di riso e pollo" })
     .getByRole("button")
     .click();
-  await expect(page.locator(".week-status.lacking")).toContainText("pollo");
+  await expect(page.locator(".week-meal .fact-missing")).toContainText("pollo");
   await page
     .getByRole("button", { name: /Aggiungi i mancanti alla spesa/ })
     .click();

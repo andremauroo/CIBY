@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, FoodImage } from "./components";
-import { CookSummary } from "./MealParts";
+import { CookSummary, RecipeFacts } from "./MealParts";
 import {
   artFor,
   dishArt,
@@ -8,6 +8,7 @@ import {
   dayLabel,
   formatAmount,
   isoDay,
+  occasionLabel,
   mealInfo,
   mealNeeds,
   upcomingMeals,
@@ -33,7 +34,16 @@ export default function WeekPlan({
   onCook,
   onBuy,
   onOpen,
+  day: controlledDay,
+  onDayChange,
+  onGoShopping,
+  shoppingCount = 0,
 }: {
+  /** Selected day, kept by the app so it survives navigation. */
+  day?: string;
+  onDayChange?: (day: string) => void;
+  onGoShopping?: () => void;
+  shoppingCount?: number;
   onOpen: (meal: WeekMeal) => void;
   state: State;
   onAdd: (date: string, slot: MealSlot) => void;
@@ -43,8 +53,18 @@ export default function WeekPlan({
   onBuy: (items: { name: string; measure: string }[]) => void;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => isoDay(i));
-  const [day, setDay] = useState(days[0]);
+  const [ownDay, setOwnDay] = useState(days[0]);
+  const day =
+    controlledDay && days.includes(controlledDay) ? controlledDay : ownDay;
+  const setDay = (value: string) => {
+    setOwnDay(value);
+    onDayChange?.(value);
+  };
   const [moving, setMoving] = useState<string | null>(null);
+  const [destination, setDestination] = useState<Pick<
+    WeekMeal,
+    "date" | "slot"
+  > | null>(null);
   const [cooking, setCooking] = useState<string | null>(null);
   const meals = upcomingMeals(state.week);
   const balance = weekBalance(state);
@@ -72,63 +92,91 @@ export default function WeekPlan({
           <FoodImage file={dishArt(recipe.title)} size={48} />
           <div>
             <strong>{recipe.title}</strong>
-            <small>
-              {recipe.time === null
-                ? "Tempo non indicato"
-                : `${recipe.time} min`}{" "}
-              · {recipe.effort} ·{" "}
-              {meal.servings === 1 ? "1 persona" : "2 persone"}
-            </small>
+            <small>{meal.servings === 1 ? "1 persona" : "2 persone"}</small>
           </div>
         </div>
-        <p className={`week-status ${lacking.length ? "lacking" : "covered"}`}>
-          {lacking.length
-            ? `Da comprare per i pasti previsti: ${missing
-                .filter((b) => lacking.includes(b.key))
-                .map((b) => b.label.toLowerCase())
-                .join(", ")}`
-            : toConfirm
-              ? "Quantità verificate coperte dalle scorte"
-              : "Ingredienti coperti dalle scorte"}
-        </p>
-        {toConfirm > 0 && (
-          <p className="week-status confirm">
-            {toConfirm === 1
-              ? "1 quantità della ricetta da confermare"
-              : `${toConfirm} quantità della ricetta da confermare`}
-          </p>
-        )}
+        <RecipeFacts
+          time={recipe.time}
+          effort={recipe.effort}
+          missing={missing
+            .filter((b) => lacking.includes(b.key))
+            .map((b) => b.label)}
+          toConfirm={toConfirm}
+        />
         {moving === meal.id ? (
-          <label className="week-move">
-            Nuova occasione per {recipe.title}
-            <select
-              autoFocus
-              defaultValue=""
-              onChange={(e) => {
-                const [date, slot] = e.target.value.split("|");
-                if (!date) return;
-                onMove(meal.id, date, slot as MealSlot);
+          <div className="week-move">
+            <label>
+              Nuova occasione per {recipe.title}
+              <select
+                value={
+                  destination ? `${destination.date}|${destination.slot}` : ""
+                }
+                onChange={(e) => {
+                  const [date, slot] = e.target.value.split("|");
+                  if (date && (slot === "Pranzo" || slot === "Cena")) {
+                    setDestination({ date, slot });
+                  }
+                }}
+              >
+                <option value="" disabled>
+                  Scegli giorno e pasto
+                </option>
+                {days.flatMap((date) =>
+                  slots.map((slot) => {
+                    const existing = meals.find(
+                      (m) => m.date === date && m.slot === slot,
+                    );
+                    return (
+                      <option
+                        key={`${date}|${slot}`}
+                        value={`${date}|${slot}`}
+                        disabled={!!existing}
+                      >
+                        {occasionLabel({ date, slot })}
+                        {existing
+                          ? ` · ${existing.id === meal.id ? "occasione attuale" : `occupata: ${mealInfo(existing.recipe).title}`}`
+                          : ""}
+                      </option>
+                    );
+                  }),
+                )}
+              </select>
+            </label>
+            {destination && (
+              <p role="status">
+                {occasionLabel(meal)} → {occasionLabel(destination)}. Restano{" "}
+                {meal.servings === 1
+                  ? "1 porzione"
+                  : `${meal.servings} porzioni`}{" "}
+                e le stesse quantità previste. Le scorte si aggiornano quando
+                confermi di aver cucinato.
+              </p>
+            )}
+            <Button
+              disabled={
+                !destination || taken(destination.date, destination.slot)
+              }
+              onClick={() => {
+                if (!destination || taken(destination.date, destination.slot))
+                  return;
+                onMove(meal.id, destination.date, destination.slot);
+                setDay(destination.date);
                 setMoving(null);
-                setDay(date);
+                setDestination(null);
               }}
             >
-              <option value="" disabled>
-                Scegli giorno e pasto
-              </option>
-              {days.flatMap((date) =>
-                slots
-                  .filter((slot) => !taken(date, slot))
-                  .map((slot) => (
-                    <option key={date + slot} value={`${date}|${slot}`}>
-                      {dayLabel(date)} · {slot.toLowerCase()}
-                    </option>
-                  )),
-              )}
-            </select>
-            <button className="text-button" onClick={() => setMoving(null)}>
+              Conferma spostamento
+            </Button>
+            <button
+              className="text-button"
+              onClick={() => {
+                setMoving(null);
+                setDestination(null);
+              }}
+            >
               Annulla
             </button>
-          </label>
+          </div>
         ) : cooking === meal.id ? (
           <div className="week-confirm">
             <CookSummary recipe={meal.recipe} servings={meal.servings} />
@@ -147,7 +195,14 @@ export default function WeekPlan({
         ) : (
           <div className="week-actions">
             <button onClick={() => onOpen(meal)}>Ricetta</button>
-            <button onClick={() => setMoving(meal.id)}>Sposta</button>
+            <button
+              onClick={() => {
+                setDestination(null);
+                setMoving(meal.id);
+              }}
+            >
+              Sposta
+            </button>
             <button disabled={!ready} onClick={() => setCooking(meal.id)}>
               Ho cucinato
             </button>
@@ -262,6 +317,20 @@ export default function WeekPlan({
                 Nessun acquisto necessario per i pasti previsti (olio e sale da
                 verificare).
               </p>
+            )}
+            {onGoShopping && (
+              <button className="week-to-shopping" onClick={onGoShopping}>
+                <span aria-hidden="true">🛒</span>
+                <span>
+                  <strong>Vai alla spesa</strong>
+                  <small>
+                    {shoppingCount === 1
+                      ? "1 voce da comprare"
+                      : `${shoppingCount} voci da comprare`}
+                  </small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
             )}
           </>
         ) : (

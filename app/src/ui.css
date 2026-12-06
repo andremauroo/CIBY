@@ -1111,6 +1111,24 @@ dialog .footnote a {
   background: #ffffff80;
   color: inherit;
 }
+.trial-toolbar {
+  margin: 0 16px 12px;
+  flex-wrap: wrap;
+  background: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+.trial-toolbar > div:first-child {
+  flex-basis: 100%;
+}
+.trial-toolbar .trial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.trial-actions .text-button {
+  min-height: 44px;
+}
 
 /* Text entry: focus belongs to the complete search/composer, not an inner box. */
 /* :where() keeps this general rule weak, so the search and composer rules below win. */
@@ -1266,4 +1284,241 @@ dialog .footnote a {
 }
 .toast:not(.visible) .toast-undo {
   visibility: hidden;
+}
+
+/* ---------- C3: recipe facts, same place on every card ---------- */
+.recipe-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.recipe-facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  background: var(--color-brandSoft);
+  color: var(--color-text);
+  border: 1px solid transparent;
+}
+.recipe-facts > * > span[aria-hidden] {
+  font-size: 12px;
+}
+.recipe-facts .fact-ok {
+  background: var(--color-leafSoft);
+  color: var(--color-leaf);
+}
+.recipe-facts .fact-missing {
+  background: var(--color-lateSoft);
+  color: var(--color-late);
+}
+.recipe-facts .fact-confirm {
+  background: var(--color-amberSoft);
+  color: var(--color-amber);
+  border-style: dashed;
+  border-color: currentColor;
+}
+.recipe-facts .fact-uses {
+  background: var(--color-accent);
+  color: var(--color-onAccent);
+}
+.recipe-option .recipe-facts {
+  margin: 2px 0;
+}
+
+/* ---------- Constraints kept visible ---------- */
+.constraint-bar {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+}
+.constraint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 12px;
+  background: var(--color-accent);
+  color: var(--color-onAccent);
+  font-size: 14px;
+}
+.constraint-clear {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff80;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+}
+.compare-empty {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--color-border);
+}
+.compare-relax {
+  display: grid;
+  gap: 8px;
+}
+.compare-relax .button {
+  min-height: 44px;
+  padding: 10px;
+}
+.compare-card.pending {
+  outline: 2px solid var(--color-control);
+  outline-offset: 2px;
+}
+.compare-impact {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+.compare-impact h3 {
+  font-size: 15px;
+}
+
+/* ---------- Before / after table ---------- */
+.impact-table {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 4px 0;
+}
+.impact-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  gap: 6px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--color-border);
+  align-items: center;
+}
+.impact-row.head {
+  font-weight: 800;
+  color: var(--color-secondary);
+  font-size: 11px;
+}
+.impact-row s {
+  color: var(--color-secondary);
+}
+.impact-row .changed b {
+  color: var(--color-text);
+}
+.impact-row .worse b {
+  color: var(--color-late);
+}
+.impact-row .worse b::before {
+  content: "↑ ";
+}
+.impact-row .better b {
+  color: var(--color-leaf);
+}
+.impact-row .better b::before {
+  content: "↓ ";
+}
+.impact-none {
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+
+/* ---------- Orientation: recipe book and shopping from Pasti ---------- */
+.pasti-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pasti-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-weight: 700;
+}
+.pasti-tools .count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-onAccent);
+  font-size: 12px;
+}
+.week-to-shopping,
+.catalog-compare {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-brandSoft);
+  color: var(--color-text);
+  text-align: left;
+}
+.week-to-shopping > span:nth-child(2),
+.catalog-compare > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.catalog-compare {
+  border: 1.5px solid var(--color-control);
+  margin: 0 0 8px;
+}
+.catalog-time {
+  margin: 12px 0 0;
+}
+
+/* ---------- States are never colour only ---------- */
+.week-days [aria-pressed="true"] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.segmented [aria-pressed="true"]::before,
+.filters [aria-pressed="true"]::before,
+.pantry-switch [aria-pressed="true"]::before {
+  /* Visual mark only: the state is already announced by aria-pressed. */
+  content: "✓ " / "";
+}
+.compare-card.blocked .compare-head strong::after {
+  content: " · non possibile ora" / "";
+  font-weight: 600;
+  font-size: 12px;
+}
+/* Four meal actions: two rows of two, no orphan button on phones. */
+.week-actions {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* Occupied occasion: read before the before/after table, with icon and border */
+.occupied-warning {
+  padding: 8px 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 10px;
+  background: var(--color-amberSoft);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.45;
 }

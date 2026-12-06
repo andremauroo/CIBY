@@ -27,6 +27,24 @@ const base = (): State => ({
   foods: [],
 });
 
+export function buildUsabilityScenario(): State {
+  return {
+    ...base(),
+    foods: [
+      food("trial-mozzarella", "Mozzarella", 1, "pezzi", "Frigo", { expires: isoDay(1) }),
+      food("trial-pomodori", "Pomodori", 4, "pezzi", "Frigo", { expires: isoDay(4) }),
+      food("trial-zucchine", "Zucchine", 3, "pezzi", "Frigo", { expires: isoDay(5) }),
+      food("trial-uova", "Uova", 4, "pezzi", "Frigo", { expires: isoDay(9) }),
+      food("trial-riso", "Riso", 250, "g", "Dispensa"),
+      food("trial-pasta", "Pasta", 500, "g", "Dispensa"),
+    ],
+    week: [
+      { id: "trial-dinner", date: isoDay(0), slot: "Cena", recipe: "frittata", servings: 2 },
+      { id: "trial-lunch", date: isoDay(1), slot: "Pranzo", recipe: "riso", servings: 1 },
+    ],
+  };
+}
+
 export const scenarios = [
   {
     id: "marta",
