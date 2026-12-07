@@ -23,7 +23,7 @@ Non serve seguire una sequenza di pulsanti prescritta. Dopo il primo giro, prova
 ## Limiti della simulazione
 
 - Alimenti, quantità, date, ricette e porzioni provengono da un insieme di esempi. Non ci sono un inventario reale, suggerimenti generati da un motore di ricette, dati persistenti tra sessioni o una previsione sulla sicurezza degli alimenti.
-- La simulazione non comprende accesso, profilo, notifiche, cucina effettiva o interazione vocale. Confermare una ricetta cambia il **programma**, non registra il consumo.
+- Non ci sono un account reale, notifiche di sistema, cucina effettiva o interazione vocale. Il profilo mostra le sezioni Account, Impostazioni e Preferenze, ma non permette di modificare i dati. Fridgy simula una chat con risposte e allegati di esempio: non consente testo libero, caricamenti reali o risposte generate da IA. I messaggi di conferma interni al prototipo sono simulati. Confermare una ricetta cambia il **programma**, non registra il consumo.
 - L’inserimento da catalogo fa parte della prova Figma; la [pagina per le prove di usabilità](prototipi/CIBY-Test.html) offre anche un esempio **separato** di digitazione libera. Non trasferisce gli alimenti inseriti al prototipo Figma.
 
 ## Come annotare un problema
