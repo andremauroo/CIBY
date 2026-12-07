@@ -12,7 +12,9 @@ CIBY aiuta chi gestisce in autonomia spesa e pasti a decidere cosa cucinare con 
 | **Dispensa** | Che cosa ho e quanto ne ho? | Raccoglie gli alimenti, le quantità e le scadenze inserite. Il dettaglio permette di controllare e modificare i dati e la priorità. La prova libera inizia con la dispensa vuota. |
 | **Pasti** | Che cosa ho in programma e quando? | Il calendario permette di cambiare giornata. Colazione, pranzo e cena mostrano il proprio stato e danno accesso a scelta, conferma o modifica. |
 
-La barra inferiore a pillola mantiene visibili le tre destinazioni principali. Icona ed etichetta identificano ogni sezione; lo zafferano indica quella attiva. **Oggi** riassume e rimanda ai dettagli, mentre **Dispensa** e **Pasti** sono i luoghi in cui si gestiscono scorte e programma. Per esempio, aprendo un alimento da Oggi, la freccia torna a Oggi; aprendolo da Dispensa, torna alla lista.
+| **Fridgy** | Come potrei chiedere aiuto per decidere cosa cucinare? | Simula una chat con messaggi e allegati di esempio. Non fa parte dei tre task. |
+
+La barra inferiore a pillola mantiene visibili Oggi, Dispensa, Pasti e Fridgy. Dalle schermate principali si accede anche a un profilo dimostrativo, con Account, Impostazioni e Preferenze non modificabili. Icona ed etichetta identificano ogni sezione; lo zafferano indica quella attiva. **Oggi** riassume e rimanda ai dettagli, mentre **Dispensa** e **Pasti** sono i luoghi in cui si gestiscono scorte e programma. Per esempio, aprendo un alimento da Oggi, la freccia torna a Oggi; aprendolo da Dispensa, torna alla lista.
 
 ## Decisioni nei tre task
 
@@ -24,7 +26,7 @@ La barra inferiore a pillola mantiene visibili le tre destinazioni principali. I
 
 ## Regole dell’interazione e scelte visive
 
-- **Tornare e chiudere.** La freccia gialla torna di un passaggio. La X chiude il flusso; dopo una conferma non annulla il salvataggio. Sulla conferma della cena riporta alla sezione da cui si è partiti, Oggi o Pasti.
+- **Tornare e chiudere.** La freccia gialla torna di un passaggio. La X chiude il flusso senza essere un annullamento dei dati. Dopo un salvataggio, quando è presente, la spunta verde chiude la conferma mantenendo la modifica. Il controllo separato «Annulla operazione» ripristina lo stato precedente. Per la cena, il ritorno tiene conto dell’origine del flusso: Oggi o Pasti.
 - **Riconoscere dove toccare.** Una scheda che apre un dettaglio è toccabile, senza un secondo pulsante per la stessa azione. Conferme e salvataggi hanno invece un pulsante esplicito, separato dal riepilogo.
 - **Leggere su smartphone.** Progettiamo su un formato di riferimento da 390 px, con margini laterali regolari e controlli principali progettati intorno a 48 px. Fondo panna, verde e zafferano riprendono l’identità del sito. Titoli in Bricolage Grotesque e testi in Source Sans 3 distinguono gerarchia e informazioni operative. Etichette come «Da usare prima», «Da programmare» e «In programma» affiancano il colore.
 - **Evitare errori.** La lista degli alimenti aggiungibili esclude quelli già presenti. Nel dettaglio di un pasto, un alimento assente e una quantità insufficiente sono condizioni distinte. La conferma rende visibile il nuovo stato prima di proseguire.
