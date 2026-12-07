@@ -11,7 +11,6 @@ CIBY aiuta chi gestisce in autonomia spesa e pasti a decidere cosa cucinare con 
 | **Oggi** | Che cosa richiede attenzione adesso? | Mostra i pasti di oggi e, solo se presenti, gli alimenti da usare prima. Le schede aprono il dettaglio pertinente, senza passare da una lista intermedia. |
 | **Dispensa** | Che cosa ho e quanto ne ho? | Raccoglie gli alimenti, le quantità e le scadenze inserite. Il dettaglio permette di controllare e modificare i dati e la priorità. La prova libera inizia con la dispensa vuota. |
 | **Pasti** | Che cosa ho in programma e quando? | Il calendario permette di cambiare giornata. Colazione, pranzo e cena mostrano il proprio stato e danno accesso a scelta, conferma o modifica. |
-
 | **Fridgy** | Come potrei chiedere aiuto per decidere cosa cucinare? | Simula una chat con messaggi e allegati di esempio. Non fa parte dei tre task. |
 
 La barra inferiore a pillola mantiene visibili Oggi, Dispensa, Pasti e Fridgy. Dalle schermate principali si accede anche a un profilo dimostrativo, con Account, Impostazioni e Preferenze non modificabili. Icona ed etichetta identificano ogni sezione; lo zafferano indica quella attiva. **Oggi** riassume e rimanda ai dettagli, mentre **Dispensa** e **Pasti** sono i luoghi in cui si gestiscono scorte e programma. Per esempio, aprendo un alimento da Oggi, la freccia torna a Oggi; aprendolo da Dispensa, torna alla lista.
