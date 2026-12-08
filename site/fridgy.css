@@ -1,6 +1,6 @@
 .fridgy-teaser.wrap {
   width: 100%;
-  margin-block: clamp(44px,7vw,100px) 0;
+  margin-block: 0;
   display: grid;
   grid-template-columns: minmax(0,1.15fr) minmax(210px,.85fr);
   align-items: center;
