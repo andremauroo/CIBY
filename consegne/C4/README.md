@@ -20,6 +20,8 @@ Partiamo dal prototipo touch su smartphone e dal confronto con il prototipo a vo
 - [Pagina per le prove di usabilità](https://andremauroo.github.io/CIBY/consegne/C4/prototipi/CIBY-Test.html) per aprire il prototipo e provare anche l'inserimento libero di un alimento in Dispensa.
 - [Sintesi delle scelte progettuali](scelte-progettuali.md).
 - [Guida per la valutazione euristica](guida-valutazione.md).
+- [Sintesi delle scelte per il prototipo Figma](https://andremauroo.github.io/CIBY/consegne/C4/sintesi-progettazione.html).
+- [Guida alla prova dei tre task in Figma](https://andremauroo.github.io/CIBY/consegne/C4/guida-valutazione-euristica.html).
 
 ## Riscontri da riprendere nella C4
 

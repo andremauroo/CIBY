@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scelte di progettazione · CIBY</title>
+  <link rel="stylesheet" href="materiali-c4.css">
+</head>
+<body>
+  <header><div class="wrap"><a href="../../index.html#progetto">CIBY</a><p>MAGGICAL · Fondamenti di Human-Computer Interaction · Politecnico di Milano</p></div></header>
+  <main class="wrap">
+    <p class="eyebrow">Consegna 4</p>
+    <h1>Scelte di progettazione</h1>
+    <p class="intro">Dai prototipi preliminari della consegna 3 a un prototipo touch navigabile su smartphone.</p>
+
+    <h2>Obiettivo</h2>
+    <p>Con CIBY scegli cosa preparare con quello che hai, anche quando cambiano i programmi. La consegna 3 ha messo a confronto touch e voce simulata. Abbiamo sviluppato il percorso touch perché liste, quantità e alternative possano restare visibili mentre la persona decide. Nel prototipo preliminare i flussi erano legati ai singoli task. Nella consegna 4 li abbiamo collegati a sezioni riconoscibili e percorsi riutilizzabili.</p>
+
+    <h2>Organizzazione e navigazione</h2>
+    <dl class="areas">
+      <div><dt>Oggi</dt><dd>Raccoglie i pasti della giornata, i suggerimenti e gli alimenti da usare prima. Le schede aprono direttamente il dettaglio o l’azione corrispondente.</dd></div>
+      <div><dt>Dispensa</dt><dd>Organizza gli alimenti per priorità. Nel dettaglio separa la quantità presente dagli usi previsti, con giorno e quantità per ricetta.</dd></div>
+      <div><dt>Pasti</dt><dd>Mostra il programma per giorno, settimana o mese. Dal dettaglio di un pasto si può cambiare preparazione o programma.</dd></div>
+      <div><dt>Fridgy</dt><dd>Raccoglie lo spazio dell’assistente. Le idee rapide si aprono da Oggi e mostrano ricette di esempio in base alle scorte del prototipo.</dd></div>
+    </dl>
+    <p>La barra inferiore riunisce le quattro aree e indica quella attiva. Le schermate di dettaglio usano una freccia per tornare indietro. Nei flussi di programmazione la scelta passa da ricetta e vincoli a data, pasto e conferma.</p>
+
+    <h2>Decisioni nei tre task</h2>
+    <dl class="areas">
+      <div><dt>1. Usare prima</dt><dd>Il bisogno di riconoscere le priorità, documentato nella consegna 2, diventa una sezione dedicata con quantità, scadenza quando presente e controllo «Da usare prima». Gli usi previsti spiegano quali quantità sono già assegnate.</dd></div>
+      <div><dt>2. Scegliere la cena</dt><dd>Tempo, persone, difficoltà e alimenti sono vincoli distinti. La scheda della ricetta mostra tempo e ingredienti con indicatori vicino alle voci mancanti. L’intera scheda è l’azione di scelta.</dd></div>
+      <div><dt>3. Cambiare programma</dt><dd>Il diario della consegna 2 documenta il rinvio di un pasto in un caso reale. Nel prototipo la persona può aprire il pasto previsto, controllare le nuove occasioni e confermare la modifica. Il giorno e il pasto di destinazione sono espliciti prima del salvataggio.</dd></div>
+    </dl>
+
+    <h2>Visual design e feedback</h2>
+    <p>Le schermate seguono una colonna su smartphone, con margini ricorrenti, titolo a sinistra e marchio centrato nell’intestazione. Il verde scuro distingue testo e conferma, il giallo indica controlli primari o selezioni. Superfici chiare e bordi raggruppano le informazioni. Icone, testo e forma lavorano insieme per indicare azioni, scadenze e avvisi. Quando il contenuto supera lo schermo si scorre in verticale. La conferma della programmazione mostra ricetta, data e pasto salvati.</p>
+    <p class="sources"><a href="https://www.figma.com/proto/qMvWetgug1PO1HhP2BMInW?page-id=0%3A1&amp;node-id=3-33&amp;starting-point-node-id=3%3A33&amp;scaling=scale-down">Prototipo touch</a> · <a href="https://github.com/andremauroo/CIBY/tree/main/consegne/C2">Ricerca, bisogni e scenari</a> · <a href="https://github.com/andremauroo/CIBY/tree/main/consegne/C3">Task e prototipi preliminari</a></p>
+
+  </main>
+</body>
+</html>
