@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8f7f3; color: #263b34; font: 1rem/1.6 system-ui, sans-serif; }
+.wrap { width: min(100% - 2.5rem, 52rem); margin-inline: auto; }
+header { background: #173a30; color: #fff; padding-block: 1rem; }
+header a { color: inherit; font-size: 1.65rem; font-weight: 850; text-decoration: none; }
+header p { color: #d7e5dd; margin: 0; font-size: .86rem; }
+main { padding-block: 2rem 3rem; }
+h1, h2, h3, dt { color: #173a30; line-height: 1.2; }
+h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: -.035em; }
+h2 { margin: 2rem 0 .45rem; }
+h3 { margin: 0; }
+p { margin: .55rem 0; }
+a { color: #205a47; text-underline-offset: .15em; }
+.eyebrow { color: #56645d; font-weight: 700; }
+.intro { color: #56645d; font-size: 1.15rem; }
+.areas { display: grid; gap: .55rem; }
+.areas div, .tasks li { padding: .8rem 1rem; background: #fff; border: 1px solid #d6ddd6; border-radius: .7rem; }
+.areas dt { font-weight: 720; }
+.areas dd { margin: .3rem 0 0; }
+.tasks { padding-left: 1.75rem; }
+.tasks li + li { margin-top: .6rem; }
+.tasks li::marker { color: #173a30; font-weight: 750; }
+.action { margin-top: 1.1rem; }
+.action a { display: inline-block; background: #173a30; color: #fff; padding: .45rem .8rem; border-radius: .5rem; }
+.sources { margin-top: 1.5rem; }
+@media print {
+  body, header { background: #fff; color: #263b34; }
+  header p { color: #56645d; }
+  .wrap { width: 100%; }
+  h2, h3, dt { break-after: avoid; }
+  .areas div, .tasks li { break-inside: avoid; }
+}
