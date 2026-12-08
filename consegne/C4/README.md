@@ -1,7 +1,5 @@
 # C4 — Raffinamento del prototipo
 
-**Scadenza: 8 dicembre 2026.**
-
 A partire dal [confronto tra touch e voce della C3](../C3/prototipi/README.md), abbiamo sviluppato il prototipo touch di CIBY per smartphone. Le quattro sezioni, **Oggi**, **Dispensa**, **Pasti** e **Fridgy**, collegano i tre task in un’unica esperienza. La prova inizia in **Oggi**, con la dispensa vuota.
 
 ## Materiali della consegna
