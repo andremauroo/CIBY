@@ -22,7 +22,7 @@ I valori di riferimento e le relative fonti sono in [design-tokens.json](design-
 - **Georgia in corsivo** come accento tipografico nei titoli del sito v2.
 - Il nome si scrive **CIBY**. La proposta di valore resta «Con CIBY scegli cosa preparare con quello che hai, anche quando cambiano i programmi».
 
-Il marchio vettoriale conserva il disegno originale in due varianti trasparenti: [verde per fondi chiari](assets/ciby-wordmark.svg) e [salvia per fondi scuri](assets/ciby-wordmark-dark.svg). Il README principale sceglie la variante in base al tema. L'[icona dell'app](../app/public/icon.svg) conserva per ora la C su fondo verde con punto tuorlo della v1.
+Il marchio vettoriale conserva il disegno originale in due varianti trasparenti: [verde per fondi chiari](assets/ciby-wordmark.svg) e [salvia per fondi scuri](assets/ciby-wordmark-dark.svg). Il README principale sceglie la variante in base al tema. L'[icona dell'app](../app/public/icon.svg) usa una banana a forma di C color zafferano su fondo verde `#223E2B`. È disponibile anche in PNG da [192 px](../app/public/icon-192.png) e [512 px](../app/public/icon-512.png) per l’installazione della web app. Il marchio tipografico resta distinto.
 
 I [font e le licenze OFL](../app/public/fonts/) sono conservati localmente. La tipografia di base è condivisa tra app e sito.
 
