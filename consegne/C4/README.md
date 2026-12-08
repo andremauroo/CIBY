@@ -8,7 +8,7 @@ A partire dal [confronto tra touch e voce della C3](../C3/prototipi/README.md), 
 - [Guida per la valutazione euristica](https://andremauroo.github.io/CIBY/consegne/C4/guida-valutazione-euristica.html)
 - [Sintesi delle scelte progettuali](https://andremauroo.github.io/CIBY/consegne/C4/sintesi-progettazione.html)
 
-La [pagina per le prove di usabilità](https://andremauroo.github.io/CIBY/consegne/C4/prototipi/CIBY-Test.html) offre anche un esercizio web separato per l’inserimento libero di un alimento. I tre task qui sotto si svolgono nel prototipo Figma; l’esercizio web non ne modifica la dispensa.
+La Dispensa del prototipo usa un catalogo limitato di alimenti predefiniti. L’inserimento manuale con nome libero è previsto per l’app finale e non fa parte della prova C4.
 
 ## I tre task
 
