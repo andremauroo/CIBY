@@ -1,39 +1,23 @@
 # C4 — Raffinamento del prototipo
 
-**Scadenza 8 dicembre 2026.** [Calendario del corso](https://docs.google.com/spreadsheets/d/1dMA5UmJjF-_MXQY2o5CuVQOixz-Ua3U7M0WasiOcla0/edit)
+**Scadenza: 8 dicembre 2026.**
 
-Raffiniamo il prototipo di CIBY perché una persona esterna al gruppo possa navigarlo ed eseguire autonomamente i tre task della C3.
+A partire dal [confronto tra touch e voce della C3](../C3/prototipi/README.md), abbiamo sviluppato il prototipo touch di CIBY per smartphone. Le quattro sezioni, **Oggi**, **Dispensa**, **Pasti** e **Fridgy**, collegano i tre task in un’unica esperienza. La prova inizia in **Oggi**, con la dispensa vuota.
 
-## Punto di partenza
+## Materiali della consegna
 
-Partiamo dal prototipo touch su smartphone e dal confronto con il prototipo a voce documentato nella C3. La [presentazione C3](../C3/presentazione/CIBY-C3.pdf) raccoglie le motivazioni della scelta. La [guida ai prototipi](../C3/prototipi/README.md) contiene i punti di partenza dei task e i percorsi già esplorati.
+- [Prototipo touch in Figma](https://www.figma.com/proto/qMvWetgug1PO1HhP2BMInW?page-id=0%3A1&node-id=3-33&starting-point-node-id=3%3A33&scaling=scale-down)
+- [Guida per la valutazione euristica](https://andremauroo.github.io/CIBY/consegne/C4/guida-valutazione-euristica.html)
+- [Sintesi delle scelte progettuali](https://andremauroo.github.io/CIBY/consegne/C4/sintesi-progettazione.html)
 
-| Task | Obiettivo della persona |
-|---|---|
-| T1 · Alimenti prioritari | Individuare quali alimenti disponibili utilizzare per primi. |
-| T2 · Cena praticabile | Scegliere una cena compatibile con gli alimenti disponibili, il tempo e l'impegno. |
-| T3 · Cambio di programma | Riorganizzare un pasto e assegnare un nuovo utilizzo agli ingredienti quando cambiano i programmi. |
+La [pagina per le prove di usabilità](https://andremauroo.github.io/CIBY/consegne/C4/prototipi/CIBY-Test.html) offre anche un esercizio web separato per l’inserimento libero di un alimento. I tre task qui sotto si svolgono nel prototipo Figma; l’esercizio web non ne modifica la dispensa.
 
-## Materiali per le prove
+## I tre task
 
-- [Prototipo touch C4](https://www.figma.com/proto/qMvWetgug1PO1HhP2BMInW?page-id=0%3A1&node-id=3-33&starting-point-node-id=3%3A33&scaling=scale-down) per i tre task della consegna.
-- [Pagina per le prove di usabilità](https://andremauroo.github.io/CIBY/consegne/C4/prototipi/CIBY-Test.html) per aprire il prototipo e provare anche l'inserimento libero di un alimento in Dispensa.
-- [Sintesi delle scelte progettuali](scelte-progettuali.md).
-- [Guida per la valutazione euristica](guida-valutazione.md).
-- [Sintesi delle scelte per il prototipo Figma](https://andremauroo.github.io/CIBY/consegne/C4/sintesi-progettazione.html).
-- [Guida alla prova dei tre task in Figma](https://andremauroo.github.io/CIBY/consegne/C4/guida-valutazione-euristica.html).
+| Task | Obiettivo |
+| --- | --- |
+| **T1 · Alimenti prioritari** | Individuare quale alimento usare per primo e consultarne i dettagli. |
+| **T2 · Cena praticabile** | Scegliere e programmare una cena in base alle scorte, al tempo e alla difficoltà. |
+| **T3 · Cambio di programma** | Rinviare la cena già programmata e verificare la nuova collocazione nel calendario. |
 
-## Riscontri da riprendere nella C4
-
-Il foglio MAGGICAL raccoglie i riscontri di C2 e C3. Nella C3 sono stati apprezzati la pertinenza dei task, il metodo, gli storyboard e la coerenza dei flussi con i task. Nella C2 sono state valutate positivamente la soluzione finale e la proposta di valore.
-
-| Riscontro ricevuto | Come lo applichiamo nella C4 |
-|---|---|
-| **C3 · Architettura dell'informazione.** Nel prototipo touch manca una struttura complessiva chiara, in particolare per le sezioni principali e la navigazione tra di esse. | Definire prima le sezioni, i contenuti che appartengono a ciascuna e come ci si sposta tra loro. Usare questa mappa per costruire in Figma i percorsi dei tre task e per spiegare le scelte nel documento di sintesi. |
-| **C3 · Analisi dei task.** Alcune parti della task analysis vanno approfondite. | Riprendere l'analisi dei tre task e rendere espliciti i passaggi dove la persona deve decidere, quali informazioni le servono e come riconosce l'esito. Collegare questi passaggi agli stati del prototipo. |
-| **C2 · Evidenze e motivazioni.** Il diario è un contributo interessante ma limitato a un partecipante. Il passaggio dai dati ai temi e ai bisogni è poco leggibile anche per via delle sigle, e le direzioni iniziali sono meno sviluppate rispetto alle idee del FigJam. | Spiegare le sigle al primo uso, collegare le scelte pertinenti alle evidenze disponibili e rendere espliciti i motivi per cui abbiamo scelto una soluzione. Quando riprendiamo il diario, indicare cosa permette di osservare e quali domande lascia aperte. |
-| **C2 · Struttura dei materiali.** Il profilo completo delle personas in appendice e le versioni multiple degli scenari rendevano difficile seguire il lavoro. | Usare una versione di riferimento per ogni scenario e includere nel corpo del documento le informazioni su utenti e contesto che servono per capire le scelte e svolgere la valutazione. |
-
-Prima della consegna, verificare da uno smartphone che una persona esterna al gruppo possa aprire il link Figma e completare i tre task usando la guida.
-
-[Torna alle consegne](../README.md) · [Torna al progetto](../../README.md)
+[Torna alle consegne](../README.md)
