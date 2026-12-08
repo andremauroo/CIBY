@@ -30,8 +30,8 @@
   <title>CIBY · La cena è già in frigo</title>
   <link rel="icon" href="app/public/icon.svg?v=2" type="image/svg+xml">
   <link rel="stylesheet" href="design/identity.css">
-  <link rel="stylesheet" href="site/site.css?v=3">
-  <script src="site/demo.js" defer></script>
+  <link rel="stylesheet" href="site/site.css?v=4">
+  <script src="site/demo.js?v=4" defer></script>
 </head>
 <body id="inizio">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -81,7 +81,7 @@
       <div class="wrap studio-grid">
         <div class="director">
           <h2 id="demo-title">Una cena <br><em>da organizzare</em></h2>
-          <p>Sono quasi le sette e hai due zucchine da usare. Decidi cosa preparare e scopri come cambia il piano se all’ultimo mangi fuori.</p>
+          <p>Parti da una dispensa di esempio, scegli una cena per una persona e riprogrammala se stasera mangi fuori.</p>
           <div class="demo-guide" role="region" aria-label="Guida alla demo" hidden>
             <ol class="guide-progress" role="list" aria-label="Avanzamento del task">
               <li aria-current="step"><span>1</span></li>
@@ -92,15 +92,15 @@
               <div class="guide-track">
                 <div class="guide-slide">
                   <h3>Controlla la dispensa</h3>
-                  <p id="guide-detail-1">Vedi cosa hai a disposizione e quali alimenti usare prima. Premi <strong>Trova un’idea per cena</strong> per partire dalle zucchine.</p>
+                  <p id="guide-detail-1">Le zucchine sono tra gli alimenti da usare prima. Da qui puoi passare alle idee per cena.</p>
                 </div>
                 <div class="guide-slide" aria-hidden="true">
                   <h3>Scegli cosa cucinare</h3>
-                  <p id="guide-detail-2">Confronta le due ricette e gli ingredienti necessari. Scegli quella che preferisci, poi premi <strong>Pianifica per stasera</strong> per preparare due porzioni.</p>
+                  <p id="guide-detail-2">Hai 20 minuti e cucini per una persona. Confronta tempo, difficoltà e ingredienti, poi programma la cena.</p>
                 </div>
                 <div class="guide-slide" aria-hidden="true">
                   <h3>Adatta il tuo piano</h3>
-                  <p id="guide-detail-3">Se mangi fuori, premi <strong>Sposta a domani</strong> e conferma. Puoi anche annullare lo spostamento. Ricetta, porzioni e quantità in dispensa restano le stesse.</p>
+                  <p id="guide-detail-3">Se mangi fuori, scegli <strong>Cambia programma</strong> e conferma la cena di domani. Puoi annullare il cambio: le quantità in dispensa non vengono scalate.</p>
                 </div>
               </div>
             </div>
@@ -130,6 +130,7 @@
           <p id="status" class="sr" role="status"></p>
         </div>
       </div>
+      <div class="wrap demo-full"><a class="btn" href="https://www.figma.com/proto/qMvWetgug1PO1HhP2BMInW?page-id=0%3A1&amp;node-id=3-33&amp;starting-point-node-id=3%3A33&amp;scaling=scale-down">Prova il prototipo completo <svg aria-hidden="true"><use href="#up"/></svg></a></div>
     </section>
     <section id="progetto" class="wrap course" aria-labelledby="course-title">
       <div class="course-intro">

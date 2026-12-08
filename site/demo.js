@@ -13,14 +13,13 @@
   const guideSlides = guideTrack.querySelectorAll('.guide-slide');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const recipes = {
-    frittata: { title: 'Frittata di zucchine', ingredients: '2 zucchine e 3 uova' },
-    riso: { title: 'Riso e zucchine', ingredients: '2 zucchine e 160 g di riso' },
+    frittata: { title: 'Frittata di zucchine', time: 20, ingredients: '200 g di zucchine · 2 uova', priority: true },
+    riso: { title: 'Riso con uova', time: 15, ingredients: '80 g di riso · 1 uovo' },
   };
   const foods = [
-    ['Zucchine', '2 pezzi', '280eb', true],
-    ['Uova', '3 pezzi', '104a0', false],
-    ['Riso', '250 g', '6bf46', false],
-    ['Pomodori', '4 pezzi', 'dd50e', false],
+    ['Zucchine', '400 g', '280eb', true],
+    ['Uova', '4 pezzi', '104a0', false],
+    ['Riso', '200 g', '6bf46', false],
   ];
   let scene = 0;
   let selected = 'frittata';
@@ -29,42 +28,46 @@
   let confirming = false;
 
   function pantry() {
-    const items = foods.map(([name, count, art, priority]) => `
-      <li><img src="app/public/assets/${art}.svg" alt=""><span><strong>${name}</strong>
-      ${priority ? '<small>Da usare prima</small>' : ''}</span><span class="food-state">${count}</span></li>`).join('');
-    return `<h3>La tua dispensa</h3><p>Le zucchine sono la tua priorità per la cena.</p>
-      <ul class="foods">${items}</ul><button class="action" data-action="choose">Trova un’idea per cena</button>`;
+    const row = ([name, count, art]) => `<li><img src="app/public/assets/${art}.svg" alt=""><strong>${name}</strong><span class="food-state">${count}</span></li>`;
+    return `<h3>Dispensa</h3><p>Scorte di esempio per la demo.</p>
+      <div class="pantry-card priority-card"><h4>Da usare prima</h4><ul class="foods">${foods.filter(food => food[3]).map(row).join('')}</ul></div>
+      <div class="pantry-card"><h4>Altre disponibilità</h4><ul class="foods">${foods.filter(food => !food[3]).map(row).join('')}</ul></div>
+      <button class="action" data-action="choose">Idee per cena</button>`;
   }
 
   function ideas() {
     const options = Object.entries(recipes).map(([key, recipe]) => `
       <label><input type="radio" name="ricetta" value="${key}" ${key === selected ? 'checked' : ''}>
-      <span><strong>${recipe.title}</strong><small>${recipe.ingredients}</small></span></label>`).join('');
-    return `<h3>Cosa prepariamo?</h3><p>Due idee di Fridgy per due persone, con gli ingredienti che hai. Tempo stimato: 20 minuti.</p>
+      <span><strong>${recipe.title}</strong>
+      ${recipe.priority ? '<span class="demo-badge">Da usare prima</span>' : ''}
+      <small>${recipe.time} min · Difficoltà 2/5</small><small>${recipe.ingredients}</small></span></label>`).join('');
+    return `<h3>Confronta le idee</h3><p>1 persona · 20 minuti disponibili</p>
       <fieldset class="recipe-choices"><legend class="sr">Scegli una ricetta</legend>${options}</fieldset>
-      <button class="action" data-action="plan">Pianifica per stasera</button>
+      <button class="action" data-action="plan">Programma per stasera</button>
       <button class="outline" data-action="pantry">Torna alla dispensa</button>`;
   }
 
   function schedule() {
     const recipe = recipes[planned];
-    const when = confirming ? 'Domani a pranzo · anteprima' : moved ? 'Domani a pranzo' : 'Stasera';
+    const when = confirming || moved ? 'Cena · Domani' : 'Cena · Oggi';
     const action = confirming ? 'confirm' : moved ? 'undo' : 'move';
-    const label = confirming ? 'Conferma lo spostamento' : moved ? 'Annulla lo spostamento' : 'Sposta a domani';
-    const detail = confirming ? 'Sposterai il pasto e le due porzioni. Gli ingredienti restano in dispensa.'
-      : moved ? 'Il pasto è stato spostato. Le quantità in dispensa sono le stesse.'
-      : 'Stasera mangi fuori? Puoi tenere la ricetta per il pranzo di domani.';
-    const heading = confirming ? 'Confermi il cambio?' : moved ? 'Pasto spostato' : 'Il tuo piano';
+    const label = confirming ? 'Conferma il cambio' : moved ? 'Annulla operazione' : 'Cambia programma';
+    const detail = confirming ? 'Sposti la cena a domani. Ricetta, porzione e scorte non cambiano.'
+      : moved ? 'La cena di oggi è di nuovo da programmare.'
+      : 'Stasera mangi fuori? Sposta la cena a domani.';
+    const heading = confirming ? 'Confermi il cambio?' : moved ? 'Programma aggiornato' : recipe.title;
     return `<h3>${heading}</h3><p>${detail}</p>
-      <div class="meal"><span>${when}</span><strong>${recipe.title}</strong><small>2 porzioni · ${recipe.ingredients}</small></div>
+      <div class="meal"><span>${when}</span>${confirming || moved ? `<strong>${recipe.title}</strong>` : ''}
+      <small>${recipe.time} min · 1 porzione · Difficoltà 2/5</small>
+      <small>${recipe.ingredients}</small></div>
       <button class="${moved ? 'outline' : 'action'}" data-action="${action}">${label}</button>
       ${confirming ? '<button class="outline" data-action="cancel">Mantieni stasera</button>' : ''}
-      ${!confirming && !moved ? '<button class="outline" data-action="choose">Cambia ricetta</button>' : ''}`;
+      ${!confirming && !moved ? '<button class="outline" data-action="choose">Cambia preparazione</button>' : ''}`;
   }
 
   function render(focus = false) {
     screen.innerHTML = [pantry, ideas, schedule][scene]();
-    const stage = ['Dispensa', 'Ricette', 'Piano'][scene];
+    const stage = ['Dispensa', 'Idee', 'Programma'][scene];
     step.textContent = `Passaggio ${scene + 1} di 3: ${stage}`;
     deviceStage.textContent = stage;
     deviceDots.forEach((dot, index) => {
@@ -110,7 +113,7 @@
         break;
       case 'move': confirming = true; break;
       case 'cancel': confirming = false; message = 'Il pasto rimane previsto per stasera.'; break;
-      case 'confirm': confirming = false; moved = true; message = 'Pasto spostato a domani a pranzo.'; break;
+      case 'confirm': confirming = false; moved = true; message = 'Cena spostata a domani sera.'; break;
       case 'undo': moved = false; message = 'Spostamento annullato. Il pasto torna a stasera.'; break;
     }
     render(true);

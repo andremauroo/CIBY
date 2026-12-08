@@ -65,6 +65,8 @@ h2 { font-size: clamp(3.2rem,5.7vw,5.8rem); line-height: .98; font-weight: 630 }
 .director { min-width: 0 }
 .director em { color: var(--accent-soft) }
 .director > p { max-width: 36ch; margin-top: 22px; color: #e0e7dc }
+.demo-full { display: flex; justify-content: center; margin-top: clamp(24px, 4vw, 48px) }
+.demo-full .btn { min-height: 44px; padding: 10px 19px; text-align: center }
 .demo-guide {
   max-width: 440px;
   margin-top: clamp(28px,3.8vw,54px);
@@ -125,6 +127,12 @@ h2 { font-size: clamp(3.2rem,5.7vw,5.8rem); line-height: .98; font-weight: 630 }
 .screen { min-height: 0; padding: 19px; overflow: auto }
 .screen h3 { font-size: 1.57rem; line-height: 1.1; color: var(--deep); margin-bottom: 6px }
 .screen p,.device noscript p { font-size: .98rem; line-height: 1.33; color: var(--muted) }
+.pantry-card { margin-block: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: white }
+.pantry-card h4 { margin: 0; color: var(--deep); font-size: .94rem }
+.pantry-card .foods { margin: 3px 0 0 }
+.pantry-card .foods li:last-child { border-bottom: 0 }
+.priority-card { background: var(--accent-soft); border-color: #e8c66f }
+.demo-badge { display: inline-block; line-height: 1.15; padding: 2px 6px; border-radius: 12px; background: #e6eee2; color: var(--deep); font-size: .75rem; font-weight: 650; margin: 2px 0 }
 .foods { list-style: none; padding: 0; margin: 14px 0 }
 .foods li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line) }
 .foods img { width: 32px; height: 32px; object-fit: contain }
@@ -136,7 +144,7 @@ h2 { font-size: clamp(3.2rem,5.7vw,5.8rem); line-height: .98; font-weight: 630 }
 .outline:hover { background: #edf0e5 }
 .recipe-choices { margin: 16px 0; padding: 0; border: 0; display: grid; gap: 7px }
 .recipe-choices label { display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: white; cursor: pointer }
-.recipe-choices label:has(:checked) { border-color: var(--accent-dark); background: var(--accent-soft) }
+.recipe-choices label:has(:checked) { border-color: var(--deep); background: #edf2e8 }
 .recipe-choices input[type="radio"] {
   appearance: none;
   flex: none;
