@@ -31,7 +31,9 @@
   <link rel="icon" href="app/public/icon.svg?v=2" type="image/svg+xml">
   <link rel="stylesheet" href="design/identity.css">
   <link rel="stylesheet" href="site/site.css?v=4">
+  <link rel="stylesheet" href="site/fridgy.css?v=1">
   <script src="site/demo.js?v=4" defer></script>
+  <script src="site/fridgy.js?v=1" defer></script>
 </head>
 <body id="inizio">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -131,6 +133,46 @@
         </div>
       </div>
       <div class="wrap demo-full"><a class="btn" href="https://www.figma.com/proto/qMvWetgug1PO1HhP2BMInW?page-id=0%3A1&amp;node-id=3-33&amp;starting-point-node-id=3%3A33&amp;scaling=scale-down">Prova il prototipo completo <svg aria-hidden="true"><use href="#up"/></svg></a></div>
+    </section>
+    <section id="fridgy" class="wrap fridgy-teaser" aria-labelledby="fridgy-title">
+      <div class="fridgy-copy">
+        <p class="fridgy-label"><span aria-hidden="true"></span> In arrivo su CIBY</p>
+        <h2 id="fridgy-title">Ciao, sono Fridgy.</h2>
+        <p>Fridgy sarà l’assistente di CIBY. Potrai chiedergli cosa cucinare con quello che hai in dispensa, trovare idee per usare gli alimenti che scadono prima e ripensare la cena se cambiano i programmi.</p>
+        <p class="fridgy-example"><span>Per esempio</span> «Ho delle zucchine da usare e solo 20 minuti. Che preparo?»</p>
+      </div>
+      <button class="fridgy-stage" type="button" aria-label="Sportello di Fridgy" aria-pressed="false" hidden>
+        <svg class="fridgy-art" viewBox="0 0 220 180" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="fridgy-fridge-light" x2="0%" y2="100%"><stop stop-color="#fff5c8"/><stop offset="1" stop-color="#f8cb67"/></linearGradient>
+          </defs>
+          <ellipse class="fridgy-shadow" cx="105" cy="151" rx="50" ry="7" fill="#223e2b" opacity=".14"/>
+          <g class="fridgy-hop">
+            <g stroke="#223e2b" stroke-width="3.3">
+              <path d="M78 139v7m54-7v7"/>
+              <rect x="69" y="46" width="72" height="94" rx="16" fill="#fff9eb"/>
+              <path d="M69 82h72 M125 58v13"/>
+              <path d="M82 58h13" opacity=".16"/>
+              <path d="M74 85h62v37a12 12 0 0 1-12 12H86a12 12 0 0 1-12-12Z" fill="url(#fridgy-fridge-light)" stroke-width="1.8"/>
+              <path class="fridgy-shelf" d="M83 117h44" stroke-width="1.6"/>
+              <path d="M103 115c-5-7 0-19 6-16 5 2 9 13 3 16Z" fill="#fff9eb" stroke-width="1.6"/>
+              <path d="M116 113q0-12 11-13-1 12-11 13Z" fill="#9db490" stroke-width="1.6"/>
+              <g class="fridgy-door">
+                <path d="M69 82h72v42a16 16 0 0 1-16 16H85a16 16 0 0 1-16-16Z" fill="#fff9eb"/>
+                <circle cx="92" cy="106" r="3" fill="#223e2b" stroke="none"/>
+                <circle cx="118" cy="106" r="3" fill="#223e2b" stroke="none"/>
+                <path d="M100 113q5 7 10 0" fill="none" stroke-width="2.8"/>
+              </g>
+            </g>
+            <path class="fridgy-spark" d="M154 40q2 8 10 10-8 2-10 10-2-8-10-10 8-2 10-10Z" fill="#f4b942" stroke="#223e2b" stroke-width="1.7"/>
+            <g class="fridgy-rays" stroke="#97701d" stroke-width="2.4">
+              <path d="m151 94 9-5m-6 15h13m-16 9 9 5"/>
+              <path d="M51 75q2 6 8 8-6 2-8 8-2-6-8-8 6-2 8-8Z" fill="#f4b942" stroke-width="1.2"/>
+            </g>
+          </g>
+        </svg>
+        <span class="fridgy-invite">Saluta Fridgy</span>
+      </button>
     </section>
     <section id="progetto" class="wrap course" aria-labelledby="course-title">
       <div class="course-intro">
