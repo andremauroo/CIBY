@@ -1,14 +1,15 @@
-.fridgy-teaser {
+.fridgy-teaser.wrap {
+  width: 100%;
   margin-block: clamp(44px,7vw,100px) 0;
   display: grid;
   grid-template-columns: minmax(0,1.15fr) minmax(210px,.85fr);
   align-items: center;
-  padding: clamp(28px,5vw,78px);
+  padding-block: clamp(28px,5vw,78px);
+  padding-inline: max(5%, calc((100% - 1380px) / 2));
   gap: clamp(18px,4vw,70px);
   color: var(--deep);
   background: linear-gradient(119deg,#e9e0f7 4%,#fce4e6 52%,#fff1c8 100%);
-  border: 1px solid #e6d5dc;
-  border-radius: 4px;
+  border-block: 1px solid #e6d5dc;
 }
 .fridgy-label { display:flex; align-items:center; gap:9px; font-size:.78rem; font-weight:750; letter-spacing:.12em; text-transform:uppercase; }
 .fridgy-label span { width:8px; height:8px; border-radius:50%; border:1px solid #735219; background:var(--accent); }
@@ -38,7 +39,7 @@
 }
 @keyframes fridgy-shadow { 42% { transform:scale(.7); opacity:.08; } }
 @media (max-width:719px) {
-  .fridgy-teaser { grid-template-columns: minmax(0,1fr); gap:8px; }
+  .fridgy-teaser.wrap { grid-template-columns: minmax(0,1fr); gap:8px; }
   .fridgy-stage { max-width:260px; justify-self:center; }
   .fridgy-copy h2 { margin-bottom:14px; }
 }
