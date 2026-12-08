@@ -8,7 +8,7 @@
   color: var(--deep);
   background: linear-gradient(119deg,#e9e0f7 4%,#fce4e6 52%,#fff1c8 100%);
   border: 1px solid #e6d5dc;
-  border-radius: clamp(22px,3vw,44px);
+  border-radius: 4px;
 }
 .fridgy-label { display:flex; align-items:center; gap:9px; font-size:.78rem; font-weight:750; letter-spacing:.12em; text-transform:uppercase; }
 .fridgy-label span { width:8px; height:8px; border-radius:50%; border:1px solid #735219; background:var(--accent); }
