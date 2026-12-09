@@ -185,17 +185,22 @@
 
   function demoTargetOffset() {
     const height = window.innerHeight;
-    if (wideLayout.matches) return demoCenter() - height / 2;
+    const phone = phoneScene.getBoundingClientRect();
+    const phoneTopLimit = phone.top - 30;
+    if (wideLayout.matches) {
+      // Riserva un piccolo margine sopra la scocca, oltre al display.
+      return Math.min(demoCenter() - height / 2 - 16, phoneTopLimit);
+    }
 
     // Su schermi stretti la guida e la simulazione sono in colonna.
     // Il collegamento porta al punto in cui si può iniziare il task.
-    const phone = phoneScene.getBoundingClientRect();
     if (singleColumn.matches) {
       if (height < 540) return phone.top - 16;
       return guide.getBoundingClientRect().top - 16;
     }
     // Centra il dispositivo quando c’è spazio; su finestre basse mostra l’inizio.
-    return phone.height + 32 > height ? phone.top - 16 : phone.top + (phone.height - height) / 2;
+    const centeredPhone = phone.top + (phone.height - height) / 2 - 12;
+    return Math.min(centeredPhone, phoneTopLimit);
   }
 
   function phoneProgress() {
