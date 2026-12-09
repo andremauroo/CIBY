@@ -31,9 +31,10 @@
   <link rel="icon" href="app/public/icon.svg?v=2" type="image/svg+xml">
   <link rel="stylesheet" href="design/identity.css">
   <link rel="stylesheet" href="site/site.css?v=5">
-  <link rel="stylesheet" href="site/fridgy.css?v=4">
+  <link rel="stylesheet" href="site/fridgy.css?v=5">
+  <link rel="stylesheet" href="site/ricerca.css?v=1">
   <script src="site/demo.js?v=5" defer></script>
-  <script src="site/fridgy.js?v=1" defer></script>
+  <script src="site/fridgy.js?v=2" defer></script>
 </head>
 <body id="inizio">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -139,9 +140,15 @@
         <p class="fridgy-label"><span aria-hidden="true"></span> In arrivo su CIBY</p>
         <h2 id="fridgy-title">Ciao, sono Fridgy.</h2>
         <p>Fridgy è l’assistente AI di CIBY. Potrai chiedergli cosa cucinare con quello che hai in dispensa, trovare idee per usare gli alimenti che scadono prima e ripensare la cena se cambiano i programmi.</p>
-        <p class="fridgy-example"><span>Per esempio</span> «Ho delle zucchine da usare e solo 20 minuti. Che preparo?»</p>
+        <p class="fridgy-prompt-label" id="fridgy-prompt-label">Prova una domanda</p>
+        <button class="fridgy-prompt" type="button" aria-controls="fridgy-answer" aria-expanded="false" hidden>
+          <span>Ho 20 minuti e delle zucchine</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>
+        </button>
+        <noscript><p>«Ho 20 minuti e delle zucchine.» Fridgy potrebbe suggerirti una frittata di zucchine.</p></noscript>
       </div>
-      <button class="fridgy-stage" type="button" aria-label="Sportello di Fridgy" aria-pressed="false" hidden>
+      <div class="fridgy-preview">
+      <button class="fridgy-stage" type="button" aria-label="Sportello di Fridgy" aria-controls="fridgy-answer" aria-expanded="false" hidden>
         <svg class="fridgy-art" viewBox="0 0 220 180" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="fridgy-fridge-light" x2="0%" y2="100%"><stop stop-color="#fff5c8"/><stop offset="1" stop-color="#f8cb67"/></linearGradient>
@@ -172,6 +179,54 @@
           </g>
         </svg>
       </button>
+      <div class="fridgy-answer-slot">
+        <article class="fridgy-answer" id="fridgy-answer" hidden>
+          <p class="fridgy-answer-label"><span>Idea di Fridgy</span><span>Esempio simulato</span></p>
+          <h3>Frittata di zucchine</h3>
+          <p>Se hai anche delle uova, puoi usare le zucchine che hai già. È pronta in 20 minuti.</p>
+        </article>
+      </div>
+      <p class="fridgy-sr" role="status" aria-atomic="true"></p>
+      </div>
+    </section>
+    <section id="ricerca" class="wrap research" aria-labelledby="research-title">
+      <div class="research-intro">
+        <p class="research-kicker">Dietro il progetto</p>
+        <h2 id="research-title">Dalla ricerca alle scelte</h2>
+        <p>Tre episodi che ci hanno aiutato a capire cosa rendere più semplice in CIBY.</p>
+      </div>
+      <div class="research-grid">
+        <article class="research-card">
+          <span class="research-number" aria-hidden="true">01</span>
+          <h3>Cosa usare prima</h3>
+          <dl>
+            <div><dt>Cosa abbiamo osservato</dt><dd>In un’intervista, una persona ha raccontato di aver ricomprato uno yogurt che aveva già. Quello rimasto fuori vista è poi stato buttato.</dd></div>
+            <div><dt>Il bisogno</dt><dd>Vedere subito cosa conviene usare.</dd></div>
+            <div><dt>La scelta in CIBY</dt><dd>Su Oggi, il riquadro <strong>Da usare prima</strong> mette in evidenza gli alimenti prioritari.</dd></div>
+          </dl>
+          <a href="consegne/C2/presentazione/CIBY-C2.pdf#page=9" aria-label="Fonte: Cosa usare prima, slide 9 della C2">Fonte · C2, slide 9 <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="research-card">
+          <span class="research-number" aria-hidden="true">02</span>
+          <h3>Una cena fattibile</h3>
+          <dl>
+            <div><dt>Cosa abbiamo osservato</dt><dd>In un’intervista, la persona ha raccontato di valutare lo sforzo e di scegliere spesso ricette che conosceva.</dd></div>
+            <div><dt>Il bisogno</dt><dd>Capire a colpo d’occhio se una ricetta è fattibile.</dd></div>
+            <div><dt>La scelta in CIBY</dt><dd>Nelle <strong>Idee per cena</strong> puoi confrontare le proposte per tempo, impegno e ingredienti.</dd></div>
+          </dl>
+          <a href="consegne/C2/presentazione/CIBY-C2.pdf#page=9" aria-label="Fonte: Una cena fattibile, slide 9 della C2">Fonte · C2, slide 9 <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="research-card">
+          <span class="research-number" aria-hidden="true">03</span>
+          <h3>Quando cambia la serata</h3>
+          <dl>
+            <div><dt>Cosa abbiamo osservato</dt><dd>Nel diario alimentare, una bowl prevista per venerdì è stata consumata sabato.</dd></div>
+            <div><dt>Il bisogno</dt><dd>Spostare un pasto senza rifare il piano.</dd></div>
+            <div><dt>La scelta in CIBY</dt><dd>Con <strong>Cambia programma</strong> scegli un nuovo giorno e lo verifichi prima di confermare.</dd></div>
+          </dl>
+          <a href="consegne/C2/presentazione/CIBY-C2.pdf#page=6" aria-label="Fonte: Quando cambia la serata, slide 6 della C2">Fonte · C2, slide 6 <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
     </section>
     <section id="progetto" class="wrap course" aria-labelledby="course-title">
       <div class="course-intro">

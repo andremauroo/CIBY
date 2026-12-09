@@ -1,28 +1,39 @@
 (() => {
-  const button = document.querySelector(".fridgy-stage");
-  if (!button) return;
+  const section = document.querySelector(".fridgy-teaser");
+  if (!section) return;
+  const stage = section.querySelector(".fridgy-stage");
+  const prompt = section.querySelector(".fridgy-prompt");
+  const answer = section.querySelector(".fridgy-answer");
+  const status = section.querySelector('[role="status"]');
   const hover = matchMedia("(hover: hover) and (pointer: fine)");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let timer;
+
   function jump() {
     if (motion.matches) return;
     clearTimeout(timer);
-    button.classList.remove("is-jumping");
-    void button.offsetWidth;
-    button.classList.add("is-jumping");
-    timer = setTimeout(() => button.classList.remove("is-jumping"), 470);
+    stage.classList.remove("is-jumping");
+    void stage.offsetWidth;
+    stage.classList.add("is-jumping");
+    timer = setTimeout(() => stage.classList.remove("is-jumping"), 470);
   }
-  button.addEventListener("pointerenter", (event) => {
-    if (!hover.matches || event.pointerType !== "mouse") return;
-    button.classList.add("is-hovered");
-    if (button.getAttribute("aria-pressed") !== "true") jump();
-  });
-  button.addEventListener("pointerleave", () => button.classList.remove("is-hovered"));
-  button.addEventListener("click", () => {
-    const open = button.getAttribute("aria-pressed") !== "true";
-    button.setAttribute("aria-pressed", String(open));
+
+  function toggleAnswer() {
+    const open = answer.hidden;
+    stage.classList.remove("is-hovered");
+    for (const control of [stage, prompt]) control.setAttribute("aria-expanded", String(open));
+    answer.hidden = !open;
+    status.textContent = open ? "Esempio simulato: frittata di zucchine. Ti servono anche delle uova ed è pronta in 20 minuti." : "";
     if (open) jump();
-    else button.classList.remove("is-hovered");
+  }
+
+  stage.addEventListener("pointerenter", (event) => {
+    if (!hover.matches || event.pointerType !== "mouse" || !answer.hidden) return;
+    stage.classList.add("is-hovered");
+    jump();
   });
-  button.hidden = false;
+  stage.addEventListener("pointerleave", () => stage.classList.remove("is-hovered"));
+  stage.addEventListener("click", toggleAnswer);
+  prompt.addEventListener("click", toggleAnswer);
+  stage.hidden = prompt.hidden = false;
 })();

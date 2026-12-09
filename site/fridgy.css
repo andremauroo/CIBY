@@ -15,16 +15,29 @@
 .fridgy-label span { width:8px; height:8px; border-radius:50%; border:1px solid #735219; background:var(--accent); }
 .fridgy-copy h2 { font-size:clamp(2.6rem,6.2vw,5.6rem); font-weight:675; line-height:.97; margin:15px 0 20px; }
 .fridgy-copy > p:not(.fridgy-label) { max-width:45ch; }
-.fridgy-example { font-size:1rem; margin-top:23px; padding:11px 15px; border-radius:14px; background:#fff9; }
-.fridgy-example span { display:block; font-size:.72rem; font-weight:750; text-transform:uppercase; letter-spacing:.09em; margin-bottom:2px; }
+#fridgy-prompt-label { margin:24px 0 6px; font-size:.75rem; font-weight:750; text-transform:uppercase; letter-spacing:.09em; }
+.fridgy-prompt:not([hidden]) { display:inline-flex; }
+.fridgy-prompt { align-items:center; justify-content:space-between; gap:18px; min-height:46px; max-width:100%; padding:8px 14px; border:1px solid #223e2b50; border-radius:14px; color:var(--deep); background:#fffc; text-align:left; font:inherit; font-weight:680; }
+.fridgy-prompt svg { flex:none; }
+.fridgy-prompt:hover, .fridgy-prompt[aria-expanded="true"] { background:#fff; border-color:var(--deep); }
+.fridgy-prompt:focus-visible, .fridgy-stage:focus-visible { outline:2px solid var(--deep); outline-offset:3px; }
+.fridgy-preview { width:100%; max-width:340px; justify-self:center; min-width:0; }
+.fridgy-answer-slot { display:grid; }
+.fridgy-answer { padding:12px 15px; border:1px solid #223e2b38; border-radius:16px; background:#fffef9; }
+.fridgy-answer:not([hidden]) { animation:fridgy-reveal 260ms 170ms both; }
+.fridgy-answer-label { display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin:0 0 5px; font-size:.76rem; font-weight:700; }
+.fridgy-answer-label span + span { padding:1px 6px; border-radius:5px; background:#f7ecd5; }
+.fridgy-answer h3 { margin:0; font-size:1.28rem; line-height:1.2; }
+.fridgy-answer h3 + p { margin:4px 0 0; font-size:.95rem; line-height:1.35; }
+.fridgy-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@keyframes fridgy-reveal { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
 .fridgy-stage:not([hidden]) { display:grid; justify-items:center; align-items:center; }
 .fridgy-stage { width:100%; min-width:0; padding:0; border:0; background:none; border-radius:24px; }
-.fridgy-stage svg.fridgy-art { display:block; width:min(100%,360px); height:auto; stroke:none; fill:none; overflow:visible; }
-.fridgy-invite { margin-top:-1.1rem; margin-bottom:5px; border:1px solid #223e2b3d; background:#fff9; padding:5px 15px; border-radius:32px; font-weight:650; font-size:.9rem; }
+.fridgy-stage svg.fridgy-art { display:block; width:min(100%,310px); height:auto; stroke:none; fill:none; overflow:visible; }
 .fridgy-hop,.fridgy-shadow,.fridgy-spark { transform-box:fill-box; transform-origin:center; }
 .fridgy-door { transform-box:fill-box; transform-origin:left center; transition:transform 270ms cubic-bezier(.16,.88,.25,1); }
 .fridgy-rays { opacity:0; transition:opacity 160ms ease; }
-.fridgy-stage[aria-pressed="true"],.fridgy-stage.is-hovered { --fridgy-door:translateX(-1px) scaleX(.28) skewY(16deg); --fridgy-glow:1; }
+.fridgy-stage[aria-expanded="true"],.fridgy-stage.is-hovered { --fridgy-door:translateX(-1px) scaleX(.28) skewY(16deg); --fridgy-glow:1; }
 .fridgy-stage.is-jumping .fridgy-door { transition-delay:60ms; }
 .fridgy-door { transform:var(--fridgy-door,none); }
 .fridgy-rays { opacity:var(--fridgy-glow,0); }
@@ -40,6 +53,11 @@
 @keyframes fridgy-shadow { 42% { transform:scale(.7); opacity:.08; } }
 @media (max-width:719px) {
   .fridgy-teaser.wrap { grid-template-columns: minmax(0,1fr); gap:8px; }
-  .fridgy-stage { max-width:260px; justify-self:center; }
+  .fridgy-stage { max-width:245px; margin-inline:auto; }
   .fridgy-copy h2 { margin-bottom:14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fridgy-answer:not([hidden]), .fridgy-stage.is-jumping .fridgy-hop, .fridgy-stage.is-jumping .fridgy-shadow { animation:none; }
+  .fridgy-door, .fridgy-rays { transition:none; }
 }
