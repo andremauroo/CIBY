@@ -1,4 +1,6 @@
 .fridgy-teaser.wrap {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   margin-block: 0;
   display: grid;
@@ -60,4 +62,27 @@
 @media (prefers-reduced-motion: reduce) {
   .fridgy-answer:not([hidden]), .fridgy-stage.is-jumping .fridgy-hop, .fridgy-stage.is-jumping .fridgy-shadow { animation:none; }
   .fridgy-door, .fridgy-rays { transition:none; }
+}
+
+/* The first pass layers moving color over the unchanged resting gradient. */
+@media (prefers-reduced-motion: no-preference) {
+  .fridgy-teaser.is-gradient-moving::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 34% 64%, #dcd0f6 0%, transparent 58%),
+      radial-gradient(ellipse at 68% 28%, #ffd3e3 0%, transparent 56%),
+      radial-gradient(ellipse at 77% 84%, #ffe6af 0%, transparent 54%);
+    background-size: 154% 148%;
+    animation: fridgy-gradient-drift 4.8s ease-in-out both;
+  }
+}
+@keyframes fridgy-gradient-drift {
+  0% { opacity: 0; background-position: 0% 50%, 95% 0%, 62% 100%; }
+  24% { opacity: .73; }
+  62% { opacity: .83; background-position: 58% 10%, 12% 90%, 100% 52%; }
+  100% { opacity: 0; background-position: 100% 44%, 25% 60%, 46% 0%; }
 }

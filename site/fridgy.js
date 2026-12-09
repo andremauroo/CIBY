@@ -9,6 +9,26 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let timer;
 
+  if (!motion.matches && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting || entry.intersectionRatio < .2) return;
+      observer.disconnect();
+      if (!motion.matches) section.classList.add("is-gradient-moving");
+    }, { threshold: .2 });
+    observer.observe(section);
+    section.addEventListener("animationend", (event) => {
+      if (event.target === section && event.animationName === "fridgy-gradient-drift") {
+        section.classList.remove("is-gradient-moving");
+      }
+    });
+    motion.addEventListener("change", (event) => {
+      if (event.matches) {
+        observer.disconnect();
+        section.classList.remove("is-gradient-moving");
+      }
+    });
+  }
+
   function jump() {
     if (motion.matches) return;
     clearTimeout(timer);
