@@ -64,9 +64,9 @@
   .fridgy-door, .fridgy-rays { transition:none; }
 }
 
-/* The first pass layers moving color over the unchanged resting gradient. */
+/* Drift only on screen; the gradient pauses in place off screen. */
 @media (prefers-reduced-motion: no-preference) {
-  .fridgy-teaser.is-gradient-moving::before {
+  .fridgy-teaser.has-gradient-motion::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -77,12 +77,14 @@
       radial-gradient(ellipse at 68% 28%, #ffd3e3 0%, transparent 56%),
       radial-gradient(ellipse at 77% 84%, #ffe6af 0%, transparent 54%);
     background-size: 154% 148%;
-    animation: fridgy-gradient-drift 4.8s ease-in-out both;
+    opacity: .76;
+    animation: fridgy-gradient-drift 4.8s ease-in-out infinite alternate;
+    animation-play-state: var(--fridgy-drift-state, paused);
   }
+  .fridgy-teaser.is-gradient-moving { --fridgy-drift-state: running; }
 }
 @keyframes fridgy-gradient-drift {
-  0% { opacity: 0; background-position: 0% 50%, 95% 0%, 62% 100%; }
-  24% { opacity: .73; }
-  62% { opacity: .83; background-position: 58% 10%, 12% 90%, 100% 52%; }
-  100% { opacity: 0; background-position: 100% 44%, 25% 60%, 46% 0%; }
+  0% { background-position: 0% 50%, 95% 0%, 62% 100%; }
+  62% { background-position: 58% 10%, 12% 90%, 100% 52%; }
+  100% { background-position: 100% 44%, 25% 60%, 46% 0%; }
 }
