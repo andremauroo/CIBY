@@ -406,3 +406,16 @@ footer a svg { width: 15px }
 @media (prefers-reduced-motion: reduce) {
   .photo .cooked { transition: none }
 }
+
+/* Sfumatura del polso nella scena desktop, senza toccare il display interattivo. */
+@media (min-width: 720px) and (forced-colors: none) {
+  .countertop {
+    background: radial-gradient(ellipse 50% 49% at 50% 50%, #607259 0%, #405b43 53%, var(--deep) 100%);
+    border-radius: 0;
+  }
+  .phone-photo {
+    mask-image: linear-gradient(to bottom, #000 81%, transparent 96%),
+                linear-gradient(to right, #000 85%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
