@@ -5,7 +5,6 @@
   const prompt = section.querySelector(".fridgy-prompt");
   const answer = section.querySelector(".fridgy-answer");
   const status = section.querySelector('[role="status"]');
-  const hover = matchMedia("(hover: hover) and (pointer: fine)");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let timer;
 
@@ -29,20 +28,13 @@
 
   function toggleAnswer() {
     const open = answer.hidden;
-    stage.classList.remove("is-hovered");
-    for (const control of [stage, prompt]) control.setAttribute("aria-expanded", String(open));
+    stage.classList.toggle("is-open", open);
+    prompt.setAttribute("aria-expanded", String(open));
     answer.hidden = !open;
     status.textContent = open ? "Esempio simulato: frittata di zucchine. Ti servono anche delle uova ed è pronta in 20 minuti." : "";
     if (open) jump();
   }
 
-  stage.addEventListener("pointerenter", (event) => {
-    if (!hover.matches || event.pointerType !== "mouse" || !answer.hidden) return;
-    stage.classList.add("is-hovered");
-    jump();
-  });
-  stage.addEventListener("pointerleave", () => stage.classList.remove("is-hovered"));
-  stage.addEventListener("click", toggleAnswer);
   prompt.addEventListener("click", toggleAnswer);
-  stage.hidden = prompt.hidden = false;
+  prompt.hidden = false;
 })();

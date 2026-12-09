@@ -31,10 +31,10 @@
   <link rel="icon" href="app/public/icon.svg?v=2" type="image/svg+xml">
   <link rel="stylesheet" href="design/identity.css">
   <link rel="stylesheet" href="site/site.css?v=5">
-  <link rel="stylesheet" href="site/fridgy.css?v=7">
+  <link rel="stylesheet" href="site/fridgy.css?v=8">
   <link rel="stylesheet" href="site/ricerca.css?v=1">
   <script src="site/demo.js?v=5" defer></script>
-  <script src="site/fridgy.js?v=4" defer></script>
+  <script src="site/fridgy.js?v=5" defer></script>
 </head>
 <body id="inizio">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -148,7 +148,7 @@
         <noscript><p>«Ho 20 minuti e delle zucchine.» Fridgy potrebbe suggerirti una frittata di zucchine.</p></noscript>
       </div>
       <div class="fridgy-preview">
-      <button class="fridgy-stage" type="button" aria-label="Sportello di Fridgy" aria-controls="fridgy-answer" aria-expanded="false" hidden>
+      <div class="fridgy-stage" aria-hidden="true">
         <svg class="fridgy-art" viewBox="0 0 220 180" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="fridgy-fridge-light" x2="0%" y2="100%"><stop stop-color="#fff5c8"/><stop offset="1" stop-color="#f8cb67"/></linearGradient>
@@ -178,7 +178,7 @@
             </g>
           </g>
         </svg>
-      </button>
+      </div>
       <div class="fridgy-answer-slot">
         <article class="fridgy-answer" id="fridgy-answer" hidden>
           <p class="fridgy-answer-label"><span>Idea di Fridgy</span><span>Esempio simulato</span></p>
