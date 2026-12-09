@@ -9,4 +9,4 @@ Materiali del progetto CIBY per Fondamenti di Human-Computer Interaction al Poli
 | C3 — Task, storyboard e primi prototipi | 16 novembre 2026 | [Presentazione, storyboard e due prototipi](C3/README.md) |
 | C4 — Raffinamento del prototipo | 8 dicembre 2026 | [Prototipo, scelte progettuali e guida per la valutazione](C4/README.md) |
 | C5 — Valutazione euristica | 22 dicembre 2026 | Consegna individuale su weBeep e report di gruppo nel repository |
-| C6 — User testing e prototipo high-fidelity | Una settimana prima dell’appello | Prototipo raffinato, test con utenti e report finale |
+| C6 — User testing e prototipo high-fidelity | Una settimana prima dell’appello | [Protocollo di test di usabilità e scenario C6](C6/README.md) |

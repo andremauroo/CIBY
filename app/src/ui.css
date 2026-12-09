@@ -1129,6 +1129,17 @@ dialog .footnote a {
 .trial-actions .text-button {
   min-height: 44px;
 }
+.trial-option {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+}
+.trial-option strong {
+  color: var(--color-brand);
+}
 
 /* Text entry: focus belongs to the complete search/composer, not an inner box. */
 /* :where() keeps this general rule weak, so the search and composer rules below win. */

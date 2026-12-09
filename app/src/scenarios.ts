@@ -45,6 +45,58 @@ export function buildUsabilityScenario(): State {
   };
 }
 
+export function buildC6UsabilityScenario(): State {
+  return {
+    ...base(),
+    foods: [
+      food("c6-zucchine", "Zucchine", 2, "pezzi", "Frigo", {
+        priority: true,
+        expires: isoDay(1),
+      }),
+      food("c6-uova", "Uova", 4, "pezzi", "Frigo", { expires: isoDay(8) }),
+      food("c6-riso", "Riso", 250, "g", "Dispensa"),
+      food("c6-pomodori", "Pomodori", 4, "pezzi", "Frigo", { expires: isoDay(5) }),
+      food("c6-pasta", "Pasta", 500, "g", "Dispensa"),
+      food("c6-carote", "Carote", 2, "pezzi", "Frigo", { expires: isoDay(6) }),
+    ],
+    week: [
+      {
+        id: "c6-planned-missing",
+        date: isoDay(2),
+        slot: "Pranzo",
+        recipe: "bowlPollo",
+        servings: 1,
+      },
+    ],
+    shopping: [],
+  };
+}
+
+export const trialScenarios = [
+  {
+    id: "default",
+    title: "Scenario base (C3/C4)",
+    description:
+      "Parti da Oggi con mozzarella in scadenza e due pasti già programmati.",
+    buttonLabel: "Avvia la prova",
+    build: buildUsabilityScenario,
+  },
+  {
+    id: "c6",
+    title: "Scenario C6 · Test di usabilità",
+    description:
+      "Parti da Oggi con zucchine prioritarie (in pezzi), cena di oggi e di domani libere e un pasto separato con un ingrediente mancante.",
+    buttonLabel: "Avvia scenario C6",
+    build: buildC6UsabilityScenario,
+  },
+] as const;
+
+export type TrialScenarioId = (typeof trialScenarios)[number]["id"];
+
+export function trialScenarioById(id: TrialScenarioId) {
+  return trialScenarios.find((s) => s.id === id) ?? trialScenarios[0];
+}
+
 export const scenarios = [
   {
     id: "marta",

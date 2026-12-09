@@ -7,7 +7,12 @@ import CompareMeals, { type Focus } from "./CompareMeals";
 import Onboarding from "./Onboarding";
 import WeekPlan from "./WeekPlan";
 import StockAll from "./StockAll";
-import { buildUsabilityScenario, scenarios } from "./scenarios";
+import {
+  scenarios,
+  trialScenarioById,
+  trialScenarios,
+  type TrialScenarioId,
+} from "./scenarios";
 import FridgySetup from "./FridgySetup";
 import {
   askFridgy,
@@ -50,6 +55,7 @@ import {
   dishArt,
   parseQuantity,
   purchaseDefaults,
+  formatAmount,
   freeFoods,
   isoDay,
   upcomingMeals,
@@ -80,29 +86,37 @@ type Message = {
 const aiGreeting =
   "Ciao! Vedo dispensa, pasti e lista della spesa. Dimmi cosa ti serve: un’idea per stasera, un cambio di programma, cosa usare per primo.";
 export default function App() {
-  const [session, setSession] = useState<number | null>(null);
+  const [trial, setTrial] = useState<{ id: TrialScenarioId; run: number } | null>(
+    null,
+  );
   return (
     <Ciby
-      key={session ?? "personal"}
-      testing={session !== null}
-      onStartTrial={() => setSession(0)}
-      onRestartTrial={() => setSession((current) => (current ?? 0) + 1)}
-      onExitTrial={() => setSession(null)}
+      key={trial ? `${trial.id}-${trial.run}` : "personal"}
+      trialId={trial?.id ?? null}
+      onStartTrial={(id) => setTrial({ id, run: 0 })}
+      onRestartTrial={() =>
+        setTrial((current) =>
+          current ? { ...current, run: current.run + 1 } : null,
+        )
+      }
+      onExitTrial={() => setTrial(null)}
     />
   );
 }
 
 function Ciby({
-  testing,
+  trialId,
   onStartTrial,
   onRestartTrial,
   onExitTrial,
 }: {
-  testing: boolean;
-  onStartTrial: () => void;
+  trialId: TrialScenarioId | null;
+  onStartTrial: (id: TrialScenarioId) => void;
   onRestartTrial: () => void;
   onExitTrial: () => void;
 }) {
+  const testing = trialId !== null;
+  const activeTrial = trialId ? trialScenarioById(trialId) : null;
   const [theme, setTheme] = useTheme();
   const [aiFailure, setAiFailure] = useState<{
     text: string;
@@ -169,7 +183,7 @@ function Ciby({
     }
   }
   const [state, setState] = useState<State>(() => {
-    if (testing) return buildUsabilityScenario();
+    if (activeTrial) return activeTrial.build();
     try {
       return parseState(localStorage.getItem("ciby-v1"));
     } catch {
@@ -190,6 +204,9 @@ function Ciby({
   const [filter, setFilter] = useState("Tutto");
   const [edit, setEdit] = useState<Food | null | undefined>();
   const [detail, setDetail] = useState<RecipeId | null>(null);
+  const [detailServingsOverride, setDetailServingsOverride] = useState<
+    number | null
+  >(null);
   const [resetChatOpen, setResetChatOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
@@ -478,6 +495,7 @@ function Ciby({
   function openRecipe(recipe: RecipeRef, servings?: number) {
     if (isLocalRecipe(recipe)) {
       if (servings) setChatServings(servings);
+      setDetailServingsOverride(servings ?? null);
       setDetail(recipe);
     } else {
       const meal = catalogMealFor(recipe);
@@ -849,10 +867,14 @@ function Ciby({
             {tab === "Fridgy" ? <img src={asset("7029a.svg")} alt="" /> : "M"}
           </button>
         </header>
-        {testing && (
+        {testing && activeTrial && (
           <section className="task-card trial-toolbar" aria-label="Sessione di prova">
             <div>
-              <small>Sessione di prova</small>
+              <small>
+                {activeTrial.id === "c6"
+                  ? "Sessione di prova · Scenario C6"
+                  : "Sessione di prova"}
+              </small>
               <p>Le modifiche valgono solo per questa prova.</p>
             </div>
             <div className="trial-actions">
@@ -1342,7 +1364,10 @@ function Ciby({
                     <button
                       className={`recipe-option with-dish ${i === 0 ? "highlight" : ""}`}
                       key={id}
-                      onClick={() => setDetail(id)}
+                      onClick={() => {
+                        setDetailServingsOverride(null);
+                        setDetail(id);
+                      }}
                     >
                       <img
                         className="dish"
@@ -1721,55 +1746,72 @@ function Ciby({
           }}
         />
       )}
-      {compareOpen && (
-        <CompareMeals
-          foods={state.foods}
-          current={next?.recipe ?? null}
-          initialServings={next?.servings ?? 2}
-          title={
-            next
-              ? `Confronta per ${occasionLabel(next).toLowerCase()}`
-              : "Confronta le opzioni"
-          }
-          focus={compareFocus}
-          onFocusChange={setCompareFocus}
-          maxTime={timeLimit}
-          onMaxTimeChange={setTimeLimit}
-          impactFor={
-            next
-              ? (id, servings) => (
-                  <ImpactSummary
-                    rows={planImpact(
-                      state,
-                      withNextReplaced(state, id, servings),
-                    )}
-                  />
-                )
-              : undefined
-          }
-          onCatalog={() => {
-            setCompareOpen(false);
-            openCatalog(null, compareFocus?.name);
-          }}
-          onClose={() => setCompareOpen(false)}
-          onPostpone={() => {
-            setCompareOpen(false);
-            go("Pasti");
-            setTimeout(
-              () =>
-                document
-                  .getElementById("postpone")
-                  ?.scrollIntoView({ block: "center" }),
-              50,
-            );
-          }}
-          onChoose={(id, servings) => {
-            setCompareOpen(false);
-            go("Oggi");
-            replaceNext(id, servings);
-          }}
-        />
-      )}
+      {compareOpen &&
+        (() => {
+          const todayDinnerFree = !upcomingMeals(state.week).some(
+            (m) => m.date === isoDay(0) && m.slot === "Cena",
+          );
+          const planningTonight = Boolean(compareFocus && todayDinnerFree);
+          return (
+            <CompareMeals
+              foods={planningTonight ? freeFoods(state) : state.foods}
+              current={planningTonight ? null : (next?.recipe ?? null)}
+              initialServings={planningTonight ? 1 : (next?.servings ?? 2)}
+              title={
+                planningTonight
+                  ? "Scegli per stasera"
+                  : next
+                    ? `Confronta per ${occasionLabel(next).toLowerCase()}`
+                    : "Confronta le opzioni"
+              }
+              chooseLabel={
+                planningTonight ? "Metti in programma stasera" : "Scegli questa"
+              }
+              focus={compareFocus}
+              onFocusChange={setCompareFocus}
+              maxTime={timeLimit}
+              onMaxTimeChange={setTimeLimit}
+              impactFor={
+                !planningTonight && next
+                  ? (id, servings) => (
+                      <ImpactSummary
+                        rows={planImpact(
+                          state,
+                          withNextReplaced(state, id, servings),
+                        )}
+                      />
+                    )
+                  : undefined
+              }
+              onCatalog={() => {
+                setCompareOpen(false);
+                openCatalog(null, compareFocus?.name);
+              }}
+              onClose={() => setCompareOpen(false)}
+              onPostpone={
+                planningTonight
+                  ? undefined
+                  : () => {
+                      setCompareOpen(false);
+                      go("Pasti");
+                      setTimeout(
+                        () =>
+                          document
+                            .getElementById("postpone")
+                            ?.scrollIntoView({ block: "center" }),
+                        50,
+                      );
+                    }
+              }
+              onChoose={(id, servings) => {
+                setCompareOpen(false);
+                go("Oggi");
+                if (planningTonight) planMeal(id, isoDay(0), "Cena", servings);
+                else replaceNext(id, servings);
+              }}
+            />
+          );
+        })()}
       {weekPick && (
         <CompareMeals
           title={`${dayLabel(weekPick.date)}, ${weekPick.slot.toLowerCase()}`}
@@ -2046,65 +2088,98 @@ function Ciby({
           </form>
         </Modal>
       )}
-      {detail && (
-        <Modal title={recipes[detail].title} onClose={() => setDetail(null)}>
-          <p>
-            {recipes[detail].time} minuti stimati ·{" "}
-            {tab === "Fridgy" ? chatServings : next?.servings || 2} porzioni
-          </p>
-          <h3 className="detail-heading">Ingredienti</h3>
-          <ul className="compare-ingredients">
-            {compareOptions(
-              state.foods,
-              tab === "Fridgy" ? chatServings : next?.servings || 2,
-            )
-              .find((o) => o.id === detail)!
-              .items.map((i) => (
-                <li key={i.key} className={i.ok ? "ok" : "missing"}>
-                  <span aria-hidden="true">{i.ok ? "✓" : "!"}</span>
-                  {i.name}: {i.need} {i.unit}
-                  <small>
-                    {i.ok
-                      ? ` · ne hai ${i.have}`
-                      : ` · ne mancano ${i.need - i.have}`}
-                  </small>
-                </li>
-              ))}
-          </ul>
-          <h3 className="detail-heading">Preparazione</h3>
-          <ol>
-            {recipes[detail].steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <p className="footnote">
-            Ricetta dimostrativa. Verifica ingredienti, quantità e vincoli
-            personali prima di cucinare.
-          </p>
-          <Button
-            disabled={
-              !available(
-                state.foods,
-                detail,
-                tab === "Fridgy" ? chatServings : next?.servings || 2,
-              )
-            }
-            onClick={() => {
-              go("Oggi");
-              planMeal(
-                detail,
-                isoDay(0),
-                "Cena",
-                tab === "Fridgy" ? chatServings : next?.servings || 2,
-                `${recipes[detail].title} in programma per stasera. Scorte invariate.`,
-              );
-              setDetail(null);
-            }}
-          >
-            Salva per stasera
-          </Button>
-        </Modal>
-      )}
+      {detail &&
+        (() => {
+          const detailServings =
+            detailServingsOverride ??
+            (tab === "Fridgy" ? chatServings : next?.servings || 2);
+          const detailOption = compareOptions(state.foods, detailServings).find(
+            (o) => o.id === detail,
+          )!;
+          const detailMissing = detailOption.items.filter((i) => !i.ok);
+          return (
+            <Modal title={recipes[detail].title} onClose={() => setDetail(null)}>
+              <p>
+                {recipes[detail].time} minuti stimati · {detailServings}{" "}
+                {detailServings === 1 ? "porzione" : "porzioni"}
+              </p>
+              <h3 className="detail-heading">Ingredienti</h3>
+              <ul className="compare-ingredients">
+                {detailOption.items.map((i) => (
+                  <li key={i.key} className={i.ok ? "ok" : "missing"}>
+                    <span aria-hidden="true">{i.ok ? "✓" : "!"}</span>
+                    {i.name}: {i.need} {i.unit}
+                    <small>
+                      {i.ok
+                        ? ` · ne hai ${i.have}`
+                        : ` · ne mancano ${i.need - i.have}`}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+              {detailMissing.length > 0 && (
+                <>
+                  <Button
+                    secondary
+                    onClick={() => {
+                      change(
+                        (s) => ({
+                          ...s,
+                          shopping: addShoppingIngredients(
+                            s.shopping,
+                            detailMissing.map((i) => ({
+                              name: i.name,
+                              measure: formatAmount(i.need - i.have, i.unit),
+                            })),
+                            { id: detail, title: recipes[detail].title },
+                          ),
+                        }),
+                        "Mancanti aggiunti alla lista della spesa.",
+                      );
+                    }}
+                  >
+                    Aggiungi i mancanti alla spesa ({detailMissing.length})
+                  </Button>
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      setDetail(null);
+                      openShopping();
+                    }}
+                  >
+                    Apri lista della spesa
+                  </button>
+                </>
+              )}
+              <h3 className="detail-heading">Preparazione</h3>
+              <ol>
+                {recipes[detail].steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <p className="footnote">
+                Ricetta dimostrativa. Verifica ingredienti, quantità e vincoli
+                personali prima di cucinare.
+              </p>
+              <Button
+                disabled={!available(state.foods, detail, detailServings)}
+                onClick={() => {
+                  go("Oggi");
+                  planMeal(
+                    detail,
+                    isoDay(0),
+                    "Cena",
+                    detailServings,
+                    `${recipes[detail].title} in programma per stasera. Scorte invariate.`,
+                  );
+                  setDetail(null);
+                }}
+              >
+                Salva per stasera
+              </Button>
+            </Modal>
+          );
+        })()}
 
       {consumeConfirm && (
         <Modal
@@ -2170,11 +2245,30 @@ function Ciby({
           </Button>
         </Modal>
       )}
-      {showSettings && testing && (
+      {showSettings && testing && activeTrial && (
         <Modal title="Sessione di prova" onClose={() => setShowSettings(false)}>
-          <p>Puoi ricominciare con gli stessi dati di esempio o tornare ai tuoi dati.</p>
+          <p>
+            <strong>{activeTrial.title}</strong> · {activeTrial.description}
+          </p>
+          <p>
+            Puoi ricominciare con gli stessi dati di esempio, cambiare scenario
+            di prova o tornare ai tuoi dati personali.
+          </p>
           <Button onClick={onRestartTrial}>Ricomincia la prova</Button>
-          <Button secondary onClick={onExitTrial}>Esci dalla prova</Button>
+          {trialScenarios
+            .filter((sc) => sc.id !== activeTrial.id)
+            .map((sc) => (
+              <Button
+                key={sc.id}
+                secondary
+                onClick={() => onStartTrial(sc.id)}
+              >
+                {sc.buttonLabel}
+              </Button>
+            ))}
+          <Button secondary onClick={onExitTrial}>
+            Esci dalla prova
+          </Button>
         </Modal>
       )}
       {showSettings && !testing && (
@@ -2222,10 +2316,21 @@ function Ciby({
           <section className="scenario-picker" aria-labelledby="trial-title">
             <h3 id="trial-title">Prova di usabilità</h3>
             <p className="footnote">
-              Parti da Oggi con una dispensa e due pasti di esempio. Potrai
-              ricominciare la prova o tornare ai tuoi dati.
+              Avvia una sessione isolata senza modificare i tuoi dati personali
+              e senza usare la chiave AI.
             </p>
-            <Button onClick={onStartTrial}>Avvia la prova</Button>
+            {trialScenarios.map((sc) => (
+              <div className="trial-option" key={sc.id}>
+                <strong>{sc.title}</strong>
+                <p className="footnote">{sc.description}</p>
+                <Button
+                  secondary={sc.id !== "c6"}
+                  onClick={() => onStartTrial(sc.id)}
+                >
+                  {sc.buttonLabel}
+                </Button>
+              </div>
+            ))}
           </section>
           <p>
             Per una nuova sessione di prova puoi ripristinare le scorte di

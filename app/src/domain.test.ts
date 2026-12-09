@@ -1,7 +1,13 @@
 import { catalogMeals } from "./catalog";
-import { scenarios } from "./scenarios";
+import {
+  buildC6UsabilityScenario,
+  scenarios,
+  trialScenarios,
+} from "./scenarios";
 import { describe, it, expect } from "vitest";
 import {
+  canonical,
+  matching,
   initialState,
   parseState,
   suggestions,
@@ -454,6 +460,38 @@ describe("Dalla spesa alla dispensa", () => {
       const data = sc.build();
       expect(parseState(JSON.stringify(data)), sc.id).toEqual(data);
     }
+    for (const sc of trialScenarios) {
+      const data = sc.build();
+      expect(parseState(JSON.stringify(data)), sc.id).toEqual(data);
+    }
+  });
+  it("lo scenario C6 ha zucchine prioritarie in pezzi, cene di oggi/domani libere e un pasto con ingrediente mancante", () => {
+    const c6 = buildC6UsabilityScenario();
+    const soon = useSoon(c6.foods);
+    expect(soon).toHaveLength(1);
+    expect(soon[0].name).toBe("Zucchine");
+    expect(soon[0].unit).toBe("pezzi");
+    expect(soon[0].priority).toBe(true);
+    // Tutte le scorte riconosciute hanno unità compatibili con il ricettario locale
+    for (const f of c6.foods) {
+      const key = canonical(f.name);
+      if (key) expect(matching(f, key), f.name).toBe(true);
+    }
+    // Cena di oggi e di domani libere
+    expect(
+      c6.week.some((m) => m.date === isoDay(0) && m.slot === "Cena"),
+    ).toBe(false);
+    expect(
+      c6.week.some((m) => m.date === isoDay(1) && m.slot === "Cena"),
+    ).toBe(false);
+    // Frittata di zucchine per 1 persona è fattibile entro 20 minuti
+    expect(recipes.frittata.time).toBeLessThanOrEqual(20);
+    expect(available(c6.foods, "frittata", 1)).toBe(true);
+    // Un pasto separato ha un solo ingrediente mancante verificabile (Pollo)
+    const missing = weekBalance(c6).filter((b) => b.missing > 0);
+    expect(missing).toHaveLength(1);
+    expect(missing[0].key).toBe("pollo");
+    expect(c6.shopping).toEqual([]);
   });
 });
 

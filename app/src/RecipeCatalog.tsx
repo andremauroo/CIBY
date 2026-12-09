@@ -318,7 +318,7 @@ export default function RecipeCatalog({
               role="group"
               aria-label="Tempo disponibile"
             >
-              {[15, 30].map((n) => (
+              {[15, 20, 30].map((n) => (
                 <button
                   key={n}
                   aria-pressed={n === 30 ? maxTime >= 30 : maxTime === n}
