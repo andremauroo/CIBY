@@ -17,6 +17,56 @@
     observer.observe(section);
   }
 
+  const title = section.querySelector("#fridgy-title");
+  if (title && !motion.matches && "IntersectionObserver" in window) {
+    const greeting = title.textContent;
+    const visual = document.createElement("span");
+    visual.setAttribute("aria-hidden", "true");
+    const chars = Array.from(greeting, (letter) => {
+      const char = document.createElement("span");
+      char.textContent = letter;
+      char.className = "is-untyped";
+      return char;
+    });
+    visual.append(...chars);
+    title.setAttribute("aria-label", greeting);
+    title.replaceChildren(visual);
+
+    const cadence = [1, 1, 2, 1, 2, 1, 1, 2, 1, 2];
+    let index = 0;
+    const intervals = [86, 54, 105, 73, 48, 96, 59, 112, 52, 73];
+    let tick = 0;
+    let anchor;
+    let typingTimer;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      typingTimer = setTimeout(type, 90);
+    });
+    function finish() {
+      observer.disconnect();
+      clearTimeout(typingTimer);
+      title.textContent = greeting;
+      title.removeAttribute("aria-label");
+      motion.removeEventListener?.("change", onMotionChange);
+    }
+    function onMotionChange(event) {
+      if (event.matches) finish();
+    }
+    function type() {
+      if (motion.matches) return finish();
+      anchor?.classList.remove("is-caret");
+      const next = Math.min(chars.length, index + cadence[tick++ % cadence.length]);
+      for (; index < next; index++) chars[index].classList.remove("is-untyped");
+      anchor = chars[index - 1];
+      anchor.classList.add("is-caret");
+      typingTimer = index === chars.length ? setTimeout(finish, 340)
+        : setTimeout(type, anchor.textContent === "," ? 185 : intervals[tick % intervals.length]);
+    }
+    motion.addEventListener?.("change", onMotionChange);
+    observer.observe(title);
+  }
+
   function jump() {
     if (motion.matches) return;
     clearTimeout(timer);

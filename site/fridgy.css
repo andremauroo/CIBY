@@ -87,3 +87,19 @@
   62% { background-position: 58% 10%, 12% 90%, 100% 52%; }
   100% { background-position: 100% 44%, 25% 60%, 46% 0%; }
 }
+
+/* Hidden letters keep their space so the title never shifts the copy below. */
+@media (prefers-reduced-motion: no-preference) {
+  #fridgy-title .is-untyped { visibility:hidden; }
+  #fridgy-title .is-caret { position:relative; }
+  #fridgy-title .is-caret::after {
+    content:"";
+    position:absolute;
+    inset-inline-end:-.045em;
+    top:.23em;
+    width:2px;
+    height:.82em;
+    background:currentColor;
+    pointer-events:none;
+  }
+}
