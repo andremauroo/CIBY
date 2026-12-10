@@ -60,8 +60,11 @@
       for (; index < next; index++) chars[index].classList.remove("is-untyped");
       anchor = chars[index - 1];
       anchor.classList.add("is-caret");
-      typingTimer = index === chars.length ? setTimeout(finish, 340)
-        : setTimeout(type, anchor.textContent === "," ? 185 : intervals[tick % intervals.length]);
+      if (index === chars.length) {
+        anchor.classList.add("is-caret-blinking");
+        return;
+      }
+      typingTimer = setTimeout(type, anchor.textContent === "," ? 185 : intervals[tick % intervals.length]);
     }
     motion.addEventListener?.("change", onMotionChange);
     observer.observe(title);

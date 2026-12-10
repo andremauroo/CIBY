@@ -103,3 +103,13 @@
     pointer-events:none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #fridgy-title .is-caret-blinking::after {
+    animation: fridgy-caret-blink 1.12s step-end infinite;
+  }
+}
+@keyframes fridgy-caret-blink {
+  0%, 100% { opacity:1; }
+  52% { opacity:0; }
+}
