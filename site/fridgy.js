@@ -34,7 +34,7 @@
 
     const cadence = [1, 1, 2, 1, 2, 1, 1, 2, 1, 2];
     let index = 0;
-    const intervals = [86, 54, 105, 73, 48, 96, 59, 112, 52, 73];
+    const intervals = [108, 68, 131, 91, 60, 120, 74, 140, 65, 91];
     let tick = 0;
     let anchor;
     let typingTimer;
@@ -64,7 +64,7 @@
         anchor.classList.add("is-caret-blinking");
         return;
       }
-      typingTimer = setTimeout(type, anchor.textContent === "," ? 185 : intervals[tick % intervals.length]);
+      typingTimer = setTimeout(type, anchor.textContent === "," ? 230 : intervals[tick % intervals.length]);
     }
     motion.addEventListener?.("change", onMotionChange);
     observer.observe(title);
