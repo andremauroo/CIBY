@@ -64,7 +64,7 @@
         anchor.classList.add("is-caret-blinking");
         return;
       }
-      typingTimer = setTimeout(type, anchor.textContent === "," ? 230 : intervals[tick % intervals.length]);
+      typingTimer = setTimeout(type, anchor.textContent === "," ? 380 : intervals[tick % intervals.length]);
     }
     motion.addEventListener?.("change", onMotionChange);
     observer.observe(title);
