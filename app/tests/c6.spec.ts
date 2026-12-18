@@ -1,18 +1,20 @@
 import { test, expect } from "@playwright/test";
+import { buildC6UsabilityScenario } from "./scenarios";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(
+    (data) => localStorage.setItem("ciby-v1", JSON.stringify(data)),
+    buildC6UsabilityScenario(),
+  );
+});
 
 test("C6 · i cinque task in sequenza nella stessa sessione su viewport mobile", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
-  await page.getByRole("button", { name: "Avvia scenario C6" }).click();
 
   await expect(
     page.getByRole("heading", { name: "Cosa c’è di buono?" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Sessione di prova" }),
-  ).toContainText("Scenario C6");
 
   // Task 1: aggiungi un alimento con nome libero, quantità e posizione e ritrovalo in Dispensa
   await page.getByRole("button", { name: "Dispensa", exact: true }).click();
@@ -32,7 +34,7 @@ test("C6 · i cinque task in sequenza nella stessa sessione su viewport mobile",
     name: "Modifica Pesto al basilico",
   });
   await expect(added).toBeVisible();
-  await expect(added).toContainText("1 confezioni");
+  await expect(added).toContainText("1 confezione");
   await expect(added).toContainText("In frigo");
 
   // Task 2: individua l'alimento prioritario e il motivo della priorità
@@ -44,7 +46,7 @@ test("C6 · i cinque task in sequenza nella stessa sessione su viewport mobile",
 
   await page.getByRole("button", { name: "Oggi", exact: true }).click();
   await expect(page.locator(".ingredient-hero")).toContainText(
-    "2 pezzi di zucchine · entro domani",
+    "2 pezzi · entro domani",
   );
 
   // Task 3: scegli una cena semplice per una persona entro 20 minuti e ritrovala nel piano
@@ -121,115 +123,11 @@ test("C6 · i cinque task in sequenza nella stessa sessione su viewport mobile",
   await expect(page.locator(".shopping-item")).toContainText("150 g");
 });
 
-test("C6 · riavvio ripristina stato, filtri e chat; uscita conserva dati e chiave AI personali", async ({
-  page,
-}) => {
-  await page.goto("/");
-  // Imposta dati personali, chat personale e chiave AI personale nel browser
-  await page.evaluate(() => {
-    localStorage.setItem(
-      "ciby-fridgy",
-      JSON.stringify({
-        provider: "groq",
-        key: "gsk_personal_secret_key",
-        model: "llama-3.3-70b-versatile",
-      }),
-    );
-  });
-  await page.reload();
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await page.getByRole("button", { name: "Usa 1 pezzo di Zucchine" }).click();
-  await expect(
-    page.getByRole("button", { name: "Modifica Zucchine" }),
-  ).toContainText("1 pezzi");
-  const personal = await page.evaluate(() => ({
-    state: localStorage.getItem("ciby-v1"),
-    chat: localStorage.getItem("ciby-fridgy-chat"),
-    key: localStorage.getItem("ciby-fridgy"),
-  }));
-
-  // Avvia C6 da M
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
-  await page.getByRole("button", { name: "Avvia scenario C6" }).click();
-
-  // Verifica Fridgy in modalità dimostrativa senza leggere la chiave personale
-  await page.getByRole("button", { name: "Fridgy", exact: true }).click();
-  await expect(page.locator(".fridgy-mode")).toContainText(
-    "Demo conversazionale, senza AI generativa",
-  );
-  await expect(
-    page.getByRole("button", { name: "Impostazioni AI" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Attiva l’AI gratuita" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Solo per me" }).click();
-  await expect(page.locator(".message.user")).toContainText("Solo per me");
-
-  // Modifica dispensa, filtri e spesa durante la prova
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await page.getByLabel("Cerca un alimento").fill("zucch");
-  await page.getByRole("button", { name: "Frigo", exact: true }).click();
-  await page.getByRole("button", { name: "Usa 1 pezzo di Zucchine" }).click();
-  await expect(
-    page.getByRole("button", { name: "Modifica Zucchine" }),
-  ).toContainText("1 pezzi");
-
-  await page.getByRole("button", { name: "Pasti", exact: true }).click();
-  await page.getByRole("button", { name: /^Settimana/ }).click();
-  await page
-    .getByRole("button", { name: "Aggiungi i mancanti alla spesa (1)" })
-    .click();
-
-  // I dati personali in localStorage non sono stati toccati
-  expect(
-    await page.evaluate(() => ({
-      state: localStorage.getItem("ciby-v1"),
-      chat: localStorage.getItem("ciby-fridgy-chat"),
-      key: localStorage.getItem("ciby-fridgy"),
-    })),
-  ).toEqual(personal);
-
-  // Ricomincia la prova: torna a Oggi e ripristina dispensa, calendario, spesa, filtri e chat
-  await page.getByRole("button", { name: "Ricomincia la prova" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Cosa c’è di buono?" }),
-  ).toBeVisible();
-
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await expect(page.getByLabel("Cerca un alimento")).toHaveValue("");
-  await expect(
-    page.getByRole("button", { name: "Tutto", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("button", { name: "Modifica Zucchine" }),
-  ).toContainText("2 pezzi");
-  await page.getByRole("button", { name: /^Spesa/ }).click();
-  await expect(page.locator(".shopping-item")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Fridgy", exact: true }).click();
-  await expect(page.locator(".message.user")).toHaveCount(0);
-
-  // Esci dalla prova: riapre i dati personali e la chiave AI
-  await page.getByRole("button", { name: "Esci dalla prova" }).click();
-  await expect(
-    page.getByRole("region", { name: "Sessione di prova" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Modifica Zucchine" }),
-  ).toContainText("1 pezzi");
-  await page.getByRole("button", { name: "Fridgy", exact: true }).click();
-  await expect(page.locator(".fridgy-mode")).toContainText("AI attiva");
-});
-
 test("C6 · controlli accessibili su smartphone anche con viewport ridotto da tastiera virtuale", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 420 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
-  await page.getByRole("button", { name: "Avvia scenario C6" }).click();
 
   await page.getByRole("button", { name: "Dispensa", exact: true }).click();
   await page

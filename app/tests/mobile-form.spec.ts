@@ -25,7 +25,7 @@ test("aggiungere un alimento con la virgola e dai suggerimenti", async ({
   await page.getByRole("button", { name: "Salva alimento" }).click();
   await expect(
     page.getByRole("button", { name: "Modifica Pollo" }),
-  ).toContainText("0.25 kg");
+  ).toContainText("0,25 kg");
 });
 
 test("un nome vuoto mostra l’errore nel modulo, non un fumetto", async ({

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, FoodImage } from "./components";
-import { artFor, type Food } from "./domain";
+import { formatAmount, artFor, type Food } from "./domain";
 import { ingredientLabel, normalizeIngredient } from "./catalog";
 import { shoppingId, shoppingKey, type ShoppingItem } from "./shopping";
 import "./shopping.css";
@@ -111,7 +111,10 @@ export default function ShoppingList({
           <p className="shopping-owned">
             Hai già{" "}
             {owned
-              .map((f) => `${f.quantity} ${f.unit} in ${f.place.toLowerCase()}`)
+              .map(
+                (f) =>
+                  `${formatAmount(f.quantity, f.unit)} in ${f.place.toLowerCase()}`,
+              )
               .join(", ")}
             . Ti serve davvero?
           </p>
@@ -246,7 +249,7 @@ export default function ShoppingList({
       </p>
       {items.length === 0 ? (
         <div className="shopping-empty">
-          <FoodImage file="generic-food.svg" size={64} />
+          <FoodImage file="spesa.webp" size={64} />
           <h3>Un posto per quello che manca.</h3>
           <p>
             Scrivi un alimento oppure scegli cosa aggiungere dagli ingredienti

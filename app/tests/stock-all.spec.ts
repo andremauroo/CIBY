@@ -64,31 +64,43 @@ test("−1 aggiorna subito le scorte e a zero conta come finito", async ({
   await page.getByRole("button", { name: "Usa 1 pezzo di Zucchine" }).click();
   await expect(
     page.getByRole("button", { name: "Modifica Zucchine" }),
-  ).toContainText("1 pezzi");
+  ).toContainText("1 pezzo");
   await page.getByRole("button", { name: "Usa 1 pezzo di Zucchine" }).click();
   await expect(
     page.getByRole("button", { name: "Modifica Zucchine" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Oggi", exact: true }).click();
-  await expect(page.locator(".impact-waste")).toContainText("1 finiti");
+  await expect(page.locator(".impact-waste")).toContainText("Finiti · 1");
 });
 
-test("uno scenario di prova sostituisce i dati e mostra il compito", async ({
+test("profilo unico persistente e nessuna selezione di utenti", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
-  await page.getByRole("button", { name: /^L Luca/ }).click();
-  await page.getByRole("button", { name: "Carica", exact: true }).click();
-  await expect(page.locator(".task-card")).toContainText("manca il pollo");
-  await expect(page.locator(".meal-card")).toContainText(
-    "Bowl di riso e pollo",
+  const profile = page.getByRole("button", { name: "Profilo e impostazioni" });
+  await profile.click();
+  await expect(page.getByRole("dialog")).not.toContainText(
+    /Scenario|Marta|Luca|Gianfranco|Avvia la prova/i,
   );
+  await page.getByLabel("Nome", { exact: true }).fill("Sara");
+  await page.getByRole("button", { name: "Salva nome" }).click();
+  await page.reload();
+  await expect(profile).toHaveText("S");
+  await profile.click();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Sara");
+});
+test("un nuovo alimento resta visibile dopo una ricerca vuota", async ({
+  page,
+}) => {
+  await page.goto("/");
   await page.getByRole("button", { name: "Dispensa", exact: true }).click();
+  await page.getByLabel("Cerca un alimento").fill("caffè");
+  await page
+    .getByRole("button", { name: "Aggiungi alimento", exact: true })
+    .click();
+  await page.getByLabel("Nome", { exact: true }).fill("Pere");
+  await page.getByRole("button", { name: "Salva alimento" }).click();
   await expect(
-    page.getByRole("button", { name: "Modifica Zucchine" }),
+    page.getByRole("button", { name: "Modifica Pere" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Modifica Mozzarella" }),
-  ).toHaveCount(0);
 });

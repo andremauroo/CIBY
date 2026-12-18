@@ -1,38 +1,5 @@
 import { test, expect } from "@playwright/test";
 
-test("la prova riparte da Oggi e conserva dispensa e chat personali", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await page.getByRole("button", { name: "Usa 1 pezzo di Zucchine" }).click();
-  const personal = await page.evaluate(() => ({
-    state: localStorage.getItem("ciby-v1"),
-    chat: localStorage.getItem("ciby-fridgy-chat"),
-  }));
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
-  await page.getByRole("button", { name: "Avvia la prova" }).click();
-  await expect(page.getByRole("heading", { name: "Cosa c’è di buono?" })).toBeVisible();
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  const zucchini = page.getByRole("button", { name: "Modifica Zucchine" });
-  await expect(zucchini).toContainText("3 pezzi");
-  await page.getByRole("button", { name: "Usa 1 pezzo di Zucchine" }).click();
-  await expect(zucchini).toContainText("2 pezzi");
-  await page.getByRole("button", { name: "Fridgy", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Attiva l’AI gratuita" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Solo per me" }).click();
-  expect(await page.evaluate(() => ({
-    state: localStorage.getItem("ciby-v1"),
-    chat: localStorage.getItem("ciby-fridgy-chat"),
-  }))).toEqual(personal);
-  await page.getByRole("button", { name: "Ricomincia la prova" }).click();
-  await expect(page.getByRole("heading", { name: "Cosa c’è di buono?" })).toBeVisible();
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await expect(zucchini).toContainText("3 pezzi");
-  await page.getByRole("button", { name: "Esci dalla prova" }).click();
-  await expect(page.getByRole("region", { name: "Sessione di prova" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Dispensa", exact: true }).click();
-  await expect(zucchini).toContainText("1 pezzi");
-});
-
 test("1 · da Oggi al ricettario, una cena pianificata e i mancanti in Spesa", async ({
   page,
 }) => {

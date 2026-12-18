@@ -67,5 +67,5 @@ test("rimuovere un alimento chiede l’esito e lo riporta nel riepilogo", async 
     page.getByRole("button", { name: "Modifica Mozzarella" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Oggi", exact: true }).click();
-  await expect(page.locator(".impact-waste")).toContainText("1 buttati");
+  await expect(page.locator(".impact-waste")).toContainText("Buttati · 1");
 });

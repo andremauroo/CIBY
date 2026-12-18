@@ -139,55 +139,6 @@ span.expiry-chip.expiry-chip {
   margin-top: 4px;
 }
 
-/* ---------- Use soon strip ---------- */
-.soon {
-  display: grid;
-  gap: 10px;
-}
-.soon-strip {
-  list-style: none;
-  margin: 0 -24px;
-  padding: 4px 24px 10px;
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.soon-strip::-webkit-scrollbar {
-  display: none;
-}
-.soon-strip li {
-  scroll-snap-align: start;
-}
-.soon-card {
-  width: 132px;
-  min-height: 150px;
-  padding: 14px 12px;
-  border-radius: 20px;
-  background: var(--color-card);
-  box-shadow: var(--shadow-card);
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 4px;
-  text-align: left;
-  transition:
-    transform 0.2s var(--ease-out),
-    box-shadow 0.2s;
-}
-.soon-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lift);
-}
-.soon-card strong {
-  color: var(--color-brand);
-  margin-top: 6px;
-}
-.soon-card .expiry-chip {
-  margin-top: 4px;
-}
-
 /* ---------- Meal card ---------- */
 .meal-card {
   border-left: 5px solid var(--color-accent);
@@ -531,93 +482,12 @@ dialog[open] {
   font-weight: 700;
 }
 
-/* ---------- Desktop: scenarios for the presentation ---------- */
-.scenarios {
-  display: none;
-}
-@media (min-width: 760px) {
-  html {
-    background: var(--color-brandSoft);
-    min-height: 100%;
-  }
-  .app-shell {
-    border: 8px solid #fff;
-    border-radius: 40px;
-    box-shadow:
-      0 0 0 1px var(--color-border),
-      0 40px 80px #14233f26;
-  }
-  .bottom-nav {
-    left: auto;
-    right: auto;
-    margin: 0 12px 12px;
-  }
-  .desktop-note h1 {
-    margin-top: 32px;
-  }
-  .demo-tag {
-    margin: 28px 0 16px;
-  }
-  .scenarios {
-    display: grid;
-    gap: 8px;
-    margin: 0 0 24px;
-    max-width: 380px;
-  }
-  .scenarios h2 {
-    font-size: 13px;
-    letter-spacing: 0;
-    color: var(--color-emphasis);
-    margin-bottom: 4px;
-  }
-  .scenario {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px 10px 10px;
-    border-radius: 16px;
-    background: #ffffffcc;
-    box-shadow: var(--shadow-card);
-    text-align: left;
-    transition:
-      transform 0.2s var(--ease-out),
-      box-shadow 0.2s;
-  }
-  .scenario:hover {
-    transform: translateX(4px);
-    box-shadow: var(--shadow-lift);
-  }
-  .scenario > span:nth-child(2) {
-    flex: 1;
-  }
-  .scenario strong {
-    display: block;
-    color: var(--color-brand);
-  }
-  .scenario-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--color-user);
-    color: var(--color-brand);
-    font-weight: 800;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   main,
   dialog[open],
   .onboarding-art,
   .ingredient-hero .food-art img {
     animation: none;
-  }
-}
-
-@media (max-width: 350px) {
-  .soon-strip {
-    margin-inline: -16px;
-    padding-inline: 16px;
   }
 }
 
@@ -1029,116 +899,6 @@ dialog .footnote a {
 .food-use:hover {
   background: var(--color-accent);
   color: var(--color-onAccent);
-}
-
-/* Test scenarios in the prototype options */
-.scenario-picker {
-  display: grid;
-  gap: 8px;
-  margin: 20px 0 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-}
-.scenario-picker h3 {
-  font-size: 16px;
-}
-.scenario-option {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--color-brandSoft);
-  text-align: left;
-  color: var(--color-text);
-}
-.scenario-option > span:last-child {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.scenario-option strong {
-  color: var(--color-brand);
-}
-.scenario-option .scenario-avatar,
-.scenario-confirm .scenario-avatar {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--color-accent);
-  color: var(--color-onAccent);
-  font-weight: 800;
-}
-.scenario-confirm {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--color-accent);
-}
-.task-card {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 14px 14px 14px 16px;
-  border-radius: 16px;
-  background: var(--color-accent);
-  color: var(--color-onAccent);
-}
-.task-card > div {
-  flex: 1;
-  display: grid;
-  gap: 4px;
-}
-.task-card small {
-  font-weight: 800;
-  color: inherit;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  font-size: 11px;
-}
-.task-card p {
-  font-weight: 700;
-  line-height: 1.4;
-}
-.task-card .icon-button {
-  width: 36px;
-  height: 36px;
-  font-size: 20px;
-  background: #ffffff80;
-  color: inherit;
-}
-.trial-toolbar {
-  margin: 0 16px 12px;
-  flex-wrap: wrap;
-  background: var(--color-card);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-.trial-toolbar > div:first-child {
-  flex-basis: 100%;
-}
-.trial-toolbar .trial-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.trial-actions .text-button {
-  min-height: 44px;
-}
-.trial-option {
-  display: grid;
-  gap: 8px;
-  padding: 14px;
-  border-radius: 16px;
-  border: 1px solid var(--color-border);
-  background: var(--color-card);
-}
-.trial-option strong {
-  color: var(--color-brand);
 }
 
 /* Text entry: focus belongs to the complete search/composer, not an inner box. */

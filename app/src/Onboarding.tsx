@@ -3,19 +3,19 @@ import { asset } from "./components";
 
 const steps = [
   {
-    art: "e9eda.svg",
+    art: "zucchine.webp",
     kicker: "Dall'alimento",
     title: "Parti da quello che hai.",
     text: "CIBY mette in evidenza gli alimenti da usare per primi: quelli che scegli tu e quelli vicini alla data indicata.",
   },
   {
-    art: "8d892.svg",
+    art: "frittata-zucchine.webp",
     kicker: "Al prossimo pasto",
-    title: "Scegli cosa è praticabile.",
+    title: "Quanto tempo hai?",
     text: "Confronta preparazioni per tempo, impegno e ingredienti disponibili, prima di decidere.",
   },
   {
-    art: "59bc0.svg",
+    art: "spesa.webp",
     kicker: "Anche quando cambia tutto",
     title: "Adatta o rinvia, senza rifare tutto.",
     text: "Se mangi fuori o manca qualcosa, vedi cosa resta da usare e cosa serve comprare. Le scorte cambiano solo quando confermi.",

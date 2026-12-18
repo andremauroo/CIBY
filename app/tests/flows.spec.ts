@@ -194,7 +194,7 @@ test("alimenti liberi e nuove unità persistono; autori dei messaggi sono visibi
     page.locator(".message.user .message-author").first(),
   ).toHaveText("Tu");
   await expect(page.locator(".message.bot .message-author").first()).toHaveText(
-    "Fridgy · Demo AI",
+    "Fridgy · Locale",
   );
 });
 test("catalogo importato ricercabile e nessun tempo inventato", async ({
@@ -248,7 +248,7 @@ test("Pasti consente di sostituire il piano con una ricetta importata e conserva
   await page.goto("/");
   await page.getByRole("button", { name: "Pasti", exact: true }).click();
   await page
-    .getByRole("button", { name: "Esplora ricette e cambia pasto" })
+    .getByRole("button", { name: "Scegli una ricetta" })
     .click();
   await page.getByLabel("Cerca per titolo o ingrediente").fill("pasta");
   await expect(
@@ -275,10 +275,10 @@ test("Pasti consente di sostituire il piano con una ricetta importata e conserva
   await page.getByRole("button", { name: "Dispensa", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Modifica Pasta" }).locator("img"),
-  ).toHaveAttribute("src", /pasta.svg/);
+  ).toHaveAttribute("src", /pasta.webp/);
   await expect(
     page.getByRole("button", { name: "Modifica Lenticchie" }).locator("img"),
-  ).toHaveAttribute("src", /lentils.svg/);
+  ).toHaveAttribute("src", /lentils.webp/);
   await page.screenshot({
     path: "test-results/nuovi-alimenti.png",
     fullPage: true,

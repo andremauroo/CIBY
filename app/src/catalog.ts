@@ -1,4 +1,4 @@
-import catalog from "./data/recipes.json";
+import catalog from "./data/recipes.json" with { type: "json" };
 import type { Food } from "./domain";
 export const catalogMeals = catalog.meals;
 export type CatalogMeal = (typeof catalogMeals)[number];
@@ -18,6 +18,9 @@ const groups: [string, ...string[]][] = [
   ["Fagioli cannellini cotti", "cannellini cotti", "cannellini lessati"],
   ["Tuorli", "tuorlo"],
 
+  ["Mele", "mela"],
+  ["Pere", "pera"],
+  ["Banane", "banana"],
   ["Uova", "uovo", "egg", "eggs"],
   ["Zucchine", "zucchina", "courgette", "courgettes", "zucchini"],
   ["Pomodori", "pomodoro", "tomato", "tomatoes"],

@@ -4,6 +4,7 @@ import App from "./App";
 import "./style.css";
 import "./ui.css";
 import "./theme.css";
+import "./kitchen.css";
 import { applyTheme, loadTheme } from "./theme";
 applyTheme(loadTheme());
 createRoot(document.getElementById("root")!).render(

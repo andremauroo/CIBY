@@ -1,3 +1,4 @@
+import { localCommand, previewEdit } from "./commands";
 import { useTheme, type Theme } from "./theme";
 import ShoppingList from "./ShoppingList";
 import { addShoppingIngredients, type ShoppingItem } from "./shopping";
@@ -7,12 +8,6 @@ import CompareMeals, { type Focus } from "./CompareMeals";
 import Onboarding from "./Onboarding";
 import WeekPlan from "./WeekPlan";
 import StockAll from "./StockAll";
-import {
-  scenarios,
-  trialScenarioById,
-  trialScenarios,
-  type TrialScenarioId,
-} from "./scenarios";
 import FridgySetup from "./FridgySetup";
 import {
   askFridgy,
@@ -81,42 +76,19 @@ type Message = {
   /** Written by the language model (otherwise by the rule-based demo). */
   ai?: boolean;
   /** Proposals the person may confirm. Nothing is applied automatically. */
-  actions?: FridgyAction[];
+  actions?: (FridgyAction & { receipt?: string })[];
 };
 const aiGreeting =
   "Ciao! Vedo dispensa, pasti e lista della spesa. Dimmi cosa ti serve: un’idea per stasera, un cambio di programma, cosa usare per primo.";
 export default function App() {
-  const [trial, setTrial] = useState<{ id: TrialScenarioId; run: number } | null>(
-    null,
-  );
-  return (
-    <Ciby
-      key={trial ? `${trial.id}-${trial.run}` : "personal"}
-      trialId={trial?.id ?? null}
-      onStartTrial={(id) => setTrial({ id, run: 0 })}
-      onRestartTrial={() =>
-        setTrial((current) =>
-          current ? { ...current, run: current.run + 1 } : null,
-        )
-      }
-      onExitTrial={() => setTrial(null)}
-    />
-  );
-}
-
-function Ciby({
-  trialId,
-  onStartTrial,
-  onRestartTrial,
-  onExitTrial,
-}: {
-  trialId: TrialScenarioId | null;
-  onStartTrial: (id: TrialScenarioId) => void;
-  onRestartTrial: () => void;
-  onExitTrial: () => void;
-}) {
-  const testing = trialId !== null;
-  const activeTrial = trialId ? trialScenarioById(trialId) : null;
+  const [name, setName] = useState(() => {
+    try {
+      return localStorage.getItem("ciby-name") || "Emanuele";
+    } catch {
+      return "Emanuele";
+    }
+  });
+  const [draftName, setDraftName] = useState(name);
   const [theme, setTheme] = useTheme();
   const [aiFailure, setAiFailure] = useState<{
     text: string;
@@ -138,7 +110,10 @@ function Ciby({
   function openCatalog(id: string | null = null, query?: string) {
     setCatalogInitialId(id);
     setCatalogQuery(query ?? catalogMemory.query);
-    if (query !== undefined) setCatalogMemory((m) => ({ ...m, query }));
+    if (query !== undefined) {
+      setCatalogMemory({ filter: "Tutte", query });
+      setTimeLimit(30);
+    }
     setCatalogOpen(true);
   }
   const [compareOpen, setCompareOpen] = useState(false);
@@ -146,13 +121,13 @@ function Ciby({
   const [compareFocus, setCompareFocus] = useState<Focus>(null);
   const [timeLimit, setTimeLimit] = useState(30);
   const [weekDay, setWeekDay] = useState<string | undefined>(undefined);
-  const [fridgy, setFridgy] = useState<FridgySettings | null>(
-    () => (testing ? null : loadFridgySettings()),
+  const [fridgy, setFridgy] = useState<FridgySettings | null>(() =>
+    loadFridgySettings(),
   );
   const [fridgyFromFile, setFridgyFromFile] = useState(false);
   const [fridgySetup, setFridgySetup] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const [savedChat] = useState(() => (testing ? null : loadChat<Message>()));
+  const [savedChat] = useState(() => loadChat<Message>());
   const [doneActions, setDoneActions] = useState<string[]>(
     savedChat?.done || [],
   );
@@ -161,29 +136,8 @@ function Ciby({
     date: string;
     slot: MealSlot;
   } | null>(null);
-  // First-run introduction for demos. Automated browsers skip it so that
-  // end-to-end flows start from the home screen.
-  const [showIntro, setShowIntro] = useState(() => {
-    try {
-      return (
-        !testing &&
-        !navigator.webdriver &&
-        !localStorage.getItem("ciby-intro-seen")
-      );
-    } catch {
-      return false;
-    }
-  });
-  function closeIntro() {
-    setShowIntro(false);
-    try {
-      localStorage.setItem("ciby-intro-seen", "1");
-    } catch {
-      /* the intro simply shows again next time */
-    }
-  }
+  const [showIntro, setShowIntro] = useState(false);
   const [state, setState] = useState<State>(() => {
-    if (activeTrial) return activeTrial.build();
     try {
       return parseState(localStorage.getItem("ciby-v1"));
     } catch {
@@ -193,11 +147,6 @@ function Ciby({
   const [pantryView, setPantryView] = useState<"stock" | "shopping">("stock");
   const [purchase, setPurchase] = useState<ShoppingItem | null>(null);
   const [stockAll, setStockAll] = useState(false);
-  const [scenarioConfirm, setScenarioConfirm] = useState<string | null>(null);
-  const [activeTask, setActiveTask] = useState<{
-    who: string;
-    task: string;
-  } | null>(null);
   const [storageError, setStorageError] = useState(false);
   const [tab, setTab] = useState<Tab>("Oggi");
   const [query, setQuery] = useState("");
@@ -225,25 +174,27 @@ function Ciby({
   const [moveServings, setMoveServings] = useState<number | null>(null);
   const [consumeConfirm, setConsumeConfirm] = useState(false);
   /** One step back for frequent operations, offered in the toast. */
-  const [undo, setUndo] = useState<{ state: State; label: string } | null>(
-    null,
-  );
+  const [undo, setUndo] = useState<{
+    state: State;
+    label: string;
+    actionKey?: string;
+  } | null>(null);
   const [messages, setMessages] = useState<Message[]>(
     () =>
       savedChat?.messages || [
         {
           role: "bot",
-          text: "Ciao! Partiamo da quello che hai. Per quante persone cucini e quanto tempo vuoi dedicare?",
+          text: "Ciao! Posso suggerirti una ricetta o aggiornare dispensa, spesa e pasti. Prova a scrivere “Aggiungi 2 mele in dispensa”.",
         },
       ],
   );
   useEffect(() => {
-    if (!testing) saveChat(messages, doneActions);
-  }, [testing, messages, doneActions]);
+    saveChat(messages, doneActions);
+  }, [messages, doneActions]);
   // Development: the personal key file replaces pasting the key every session.
   // Automated tests never read it.
   useEffect(() => {
-    if (testing || !import.meta.env.DEV || navigator.webdriver) return;
+    if (!import.meta.env.DEV || navigator.webdriver) return;
     let active = true;
     void loadLocalFridgy(loadFridgySettings()).then((settings) => {
       if (!active || !settings) return;
@@ -259,7 +210,7 @@ function Ciby({
     return () => {
       active = false;
     };
-  }, [testing]);
+  }, []);
   const [draft, setDraft] = useState("");
   const [chatServings, setChatServings] = useState(2);
   const [chatTime, setChatTime] = useState(20);
@@ -269,19 +220,13 @@ function Ciby({
   const log = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
   useEffect(() => {
-    if (!testing) return;
-    heading.current?.focus();
-    window.scrollTo({ top: 0 });
-  }, [testing]);
-  useEffect(() => {
-    if (testing) return;
     try {
       localStorage.setItem("ciby-v1", JSON.stringify(state));
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
-  }, [testing, state]);
+  }, [state]);
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
@@ -322,6 +267,8 @@ function Ciby({
   }
   function undoLast() {
     if (!undo) return;
+    if (undo.actionKey)
+      setDoneActions((list) => list.filter((k) => k !== undo.actionKey));
     setState(undo.state);
     setUndo(null);
     setNotice("Operazione annullata.");
@@ -520,13 +467,14 @@ function Ciby({
       void send("Cosa posso preparare con quello che ho?", []);
       return;
     }
+    setDoneActions([]);
     setChatServings(2);
     setChatTime(20);
     setExcluded([]);
     setMessages([
       {
         role: "bot",
-        text: `Vedo le scorte che hai indicato: ${inStock.map((f) => `${f.name.toLowerCase()} (${f.quantity} ${f.unit})`).join(", ") || "nessun alimento"}. Vuoi partire da un pasto per due in 20 minuti? Puoi cambiare persone, tempo o ingredienti.`,
+        text: `Vedo le scorte che hai indicato: ${inStock.map((f) => `${f.name.toLowerCase()} (${formatAmount(f.quantity, f.unit)})`).join(", ") || "nessun alimento"}. Vuoi partire da un pasto per due in 20 minuti? Puoi cambiare persone, tempo o ingredienti.`,
       },
     ]);
     setShowIdeas(true);
@@ -576,8 +524,8 @@ function Ciby({
     ) {
       offer = true;
       response = suggestions(state.foods, people, time, ex).length
-        ? `Per ${people === 1 ? "una persona" : "due persone"}, con ${time} minuti, queste sono le preparazioni del prototipo compatibili con le quantità indicate. Olio e sale sono da verificare. ${ex.length ? "Escludo " + ex.join(", ") + " da questa conversazione; non ho cambiato la dispensa." : ""}`
-        : "Non trovo una preparazione compatibile nel piccolo ricettario del prototipo. Puoi aumentare il tempo, cambiare porzioni o aggiornare le scorte.";
+        ? `Per ${people === 1 ? "una persona" : "due persone"}, con ${time} minuti, queste sono le preparazioni compatibili con le quantità indicate. Olio e sale sono da verificare. ${ex.length ? "Escludo " + ex.join(", ") + " da questa conversazione; non ho cambiato la dispensa." : ""}`
+        : "Non trovo una preparazione compatibile nel ricettario. Puoi aumentare il tempo, cambiare porzioni o aggiornare le scorte.";
     } else
       response =
         "Posso aiutarti con ingredienti, pasti e cambi di programma. Vuoi un’idea con quello che hai? Prova «per due, 20 minuti» oppure «senza uova».";
@@ -588,6 +536,16 @@ function Ciby({
     if (!text || thinking) return;
     setDraft("");
     setAiFailure(null);
+    const command = localCommand(text);
+    if (command && (!fridgy || command.actions.length)) {
+      setMessages([
+        ...base,
+        { role: "user", text },
+        { role: "bot", ...command },
+      ]);
+      setShowIdeas(false);
+      return;
+    }
     if (!fridgy) {
       const { response, offer } = ruleReply(text);
       setMessages([
@@ -626,7 +584,7 @@ function Ciby({
             error instanceof FridgyError
               ? error.message
               : "Il modello AI non è disponibile in questo momento."
-          } Intanto rispondo in modalità demo.\n\n${response}`,
+          } Intanto rispondo in modalità locale.\n\n${response}`,
         },
       ]);
       setShowIdeas(offer);
@@ -635,33 +593,58 @@ function Ciby({
     }
   }
   const actionKey = (index: number, n: number) => `${index}-${n}`;
-  function actionLabel(action: FridgyAction) {
-    if (action.type === "spesa") return `Aggiungi ${action.name} alla spesa`;
-    const title = mealInfo(action.id).title;
+  function proposal(action: FridgyAction) {
     if (action.type === "ricetta")
-      return `Apri ${title} · ${action.servings === 1 ? "1 persona" : "2 persone"}`;
-    return `Programma ${title} · ${occasionLabel(action).toLowerCase()}`;
+      return {
+        label: `Apri ${mealInfo(action.id).title} · ${action.servings === 1 ? "1 persona" : "2 persone"}`,
+        available: true,
+      };
+    if (action.type === "settimana") {
+      const old = state.week.find(
+        (m) => m.slot === action.slot && m.date === action.date,
+      );
+      return {
+        label: `Programma ${mealInfo(action.id).title} · ${occasionLabel(action).toLowerCase()} · ${action.servings === 1 ? "1 persona" : "2 persone"}${old ? " · sostituisce " + mealInfo(old.recipe).title : ""}`,
+        available: action.date >= isoDay(),
+      };
+    }
+    const edit = previewEdit(state, action);
+    return { label: edit.label, available: !!edit.apply };
   }
   function runAction(action: FridgyAction, key: string) {
     if (action.type === "ricetta") {
       openRecipe(action.id, action.servings);
       return;
     }
+    const { label, available } = proposal(action);
+    if (!available) return;
     const done =
-      action.type === "spesa"
-        ? change(
-            (s) => ({
-              ...s,
-              shopping: addShoppingIngredients(
-                s.shopping,
-                [{ name: action.name, measure: "" }],
-                { id: "fridgy", title: "Suggerito da Fridgy" },
-              ),
-            }),
-            `${action.name} aggiunto alla lista della spesa.`,
-          )
-        : planMeal(action.id, action.date, action.slot, action.servings);
-    if (done) setDoneActions((list) => [...list, key]);
+      action.type === "settimana"
+        ? planMeal(action.id, action.date, action.slot, action.servings)
+        : change(
+            (s) => previewEdit(s, action).apply?.() ?? s,
+            "Modifica salvata.",
+          );
+    if (done) {
+      if (action.type === "dispensa") {
+        setQuery("");
+        setFilter("Tutto");
+      }
+      setUndo((prev) => prev && { ...prev, actionKey: key });
+      setDoneActions((list) => [...list, key]);
+      setMessages((list) =>
+        list.map((m, i) =>
+          m.actions
+            ? {
+                ...m,
+                actions: m.actions.map((a, n) =>
+                  actionKey(i, n) === key ? { ...a, receipt: label } : a,
+                ),
+              }
+            : m,
+        ),
+      );
+    }
   }
   function saveFood(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -714,6 +697,14 @@ function Ciby({
           ? `${name} aggiornato.`
           : `${name} aggiunto alla dispensa.`,
     );
+    if (
+      !edit ||
+      !name.toLowerCase().includes(query.trim().toLowerCase()) ||
+      (filter !== "Tutto" && filter !== food.place)
+    ) {
+      setQuery("");
+      setFilter("Tutto");
+    }
     setEdit(undefined);
     setPurchase(null);
   }
@@ -761,79 +752,6 @@ function Ciby({
   }
   return (
     <div className="desktop-layout">
-      <aside className="desktop-note">
-        <a
-          className="wordmark"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            go("Oggi");
-          }}
-        >
-          ciby<span>.</span>
-        </a>
-        <h1>
-          Il prossimo pasto
-          <br />
-          parte da qui.
-        </h1>
-        <p>
-          Scegli cosa preparare con quello che hai, anche quando cambiano i
-          programmi.
-        </p>
-        <div className="demo-tag">Prototipo HCI · In evoluzione</div>
-        <section className="scenarios" aria-labelledby="scenarios-title">
-          <h2 id="scenarios-title">Percorsi da provare</h2>
-          {[
-            {
-              who: "Marta",
-              need: "B01 · Un alimento trascurato",
-              action: "Guarda cosa usare presto",
-              run: () => go("Oggi"),
-            },
-            {
-              who: "Gianfranco",
-              need: "B02 · Una cena praticabile",
-              action: "Confronta tempo e impegno",
-              run: () => setCompareOpen(true),
-            },
-            {
-              who: "Luca",
-              need: "B03 · Cambia il programma",
-              action: "Rinvia o adatta il pasto",
-              run: () => go("Pasti"),
-            },
-            {
-              who: "Luca",
-              need: "B03/B04 · Più occasioni",
-              action: "Pianifica i pasti della settimana",
-              run: openWeek,
-            },
-            {
-              who: "Luca",
-              need: "B04 · Prima della spesa",
-              action: "Controlla cosa hai già",
-              run: openShopping,
-            },
-          ].map((sc) => (
-            <button key={sc.need} className="scenario" onClick={sc.run}>
-              <span className="scenario-avatar">{sc.who[0]}</span>
-              <span>
-                <strong>{sc.action}</strong>
-                <small>
-                  {sc.who} · {sc.need}
-                </small>
-              </span>
-              <span aria-hidden="true">→</span>
-            </button>
-          ))}
-        </section>
-        <p className="small">
-          Le scorte restano su questo browser.
-          <br />
-          Nessun account, nessun dato inviato.
-        </p>
-      </aside>
       <div className="app-shell">
         <a className="skip" href="#main">
           Vai al contenuto
@@ -852,257 +770,244 @@ function Ciby({
                     ? aiFailure
                       ? "AI non disponibile"
                       : "AI attiva"
-                    : "Demo guidata"}
+                    : "Modalità locale"}
                 </small>
               </div>
             </div>
           ) : (
-            <span className="wordmark">ciby</span>
+            <span className="wordmark">
+              ciby<span>.</span>
+            </span>
           )}
           <button
             className="profile"
-            aria-label="Opzioni del prototipo"
-            onClick={() => setShowSettings(true)}
+            aria-label="Profilo e impostazioni"
+            onClick={() => {
+              setDraftName(name);
+              setShowSettings(true);
+            }}
           >
-            {tab === "Fridgy" ? <img src={asset("7029a.svg")} alt="" /> : "M"}
+            {name.slice(0, 1).toUpperCase()}
           </button>
         </header>
-        {testing && activeTrial && (
-          <section className="task-card trial-toolbar" aria-label="Sessione di prova">
-            <div>
-              <small>
-                {activeTrial.id === "c6"
-                  ? "Sessione di prova · Scenario C6"
-                  : "Sessione di prova"}
-              </small>
-              <p>Le modifiche valgono solo per questa prova.</p>
-            </div>
-            <div className="trial-actions">
-              <button className="text-button" onClick={onRestartTrial}>
-                Ricomincia la prova
-              </button>
-              <button className="text-button" onClick={onExitTrial}>
-                Esci dalla prova
-              </button>
-            </div>
-          </section>
-        )}
         {storageError && (
           <p className="storage-warning" role="alert">
             Il browser non consente il salvataggio. Le modifiche resteranno solo
             in questa sessione.
           </p>
         )}
-        <main id="main" className={tab === "Fridgy" ? "chat-main" : ""}>
+        <main
+          id="main"
+          className={
+            tab === "Fridgy" ? "chat-main" : tab === "Oggi" ? "today" : ""
+          }
+        >
           {tab === "Oggi" && (
             <>
-              {activeTask && (
-                <section className="task-card" aria-labelledby="task-title">
-                  <div>
-                    <small id="task-title">
-                      Compito della prova · {activeTask.who}
-                    </small>
-                    <p>{activeTask.task}</p>
+              <div className="day-column">
+                <div className="today-lead">
+                  <div className="intro">
+                    <small className="today-date">{dateLabel}</small>
+                    <h1 ref={heading} tabIndex={-1} className="home-title">
+                      Cosa c’è di buono?
+                    </h1>
                   </div>
-                  <button
-                    className="icon-button"
-                    aria-label="Nascondi il compito"
-                    onClick={() => setActiveTask(null)}
-                  >
-                    ×
-                  </button>
-                </section>
-              )}
-              <div className="intro">
-                <small className="today-date">{dateLabel}</small>
-                <h1 ref={heading} tabIndex={-1} className="home-title">
-                  Cosa c’è di buono?
-                </h1>
-                <p>Una buona idea comincia da ciò che hai.</p>
-              </div>
-              {focus ? (
-                <section className="ingredient-hero">
-                  <div className="hero-row">
-                    <div>
-                      <small className="hero-kicker">
-                        Hai {focus.quantity} {focus.unit} di{" "}
-                        {focus.name.toLowerCase()}
-                        {focusExpiry && focusExpiry.tone !== "ok"
-                          ? ` · ${focusExpiry.text.toLowerCase()}`
-                          : ""}
-                      </small>
-                      <h2>
-                        Diamo un posto
-                        <br />
-                        alle tue scorte.
-                      </h2>
-                    </div>
-                    <FoodImage
-                      file={
-                        canonical(focus.name) === "zucchine"
-                          ? "e9eda.svg"
-                          : artFor(focus.name)
-                      }
-                      size={124}
-                    />
-                  </div>
-                  <Button onClick={startIdeas}>Trova un’idea</Button>
-                </section>
-              ) : null}
-              {soon.length > 0 && (
-                <section className="soon" aria-labelledby="soon-title">
-                  <div className="section-heading">
-                    <h2 id="soon-title">Da usare presto</h2>
-                    <small>Tocca per cercare ricette</small>
-                  </div>
-                  <ul className="soon-strip">
-                    {soon.map((f) => (
-                      <li key={f.id}>
+                  {focus && (
+                    <section className="ingredient-hero">
+                      <img
+                        className="harvest"
+                        alt=""
+                        src={asset(
+                          canonical(focus.name) === "zucchine"
+                            ? "zucchine.webp"
+                            : artFor(focus.name),
+                        )}
+                      />
+                      <div className="ingredient-copy">
+                        <small>
+                          {focus.priority ? "In primo piano" : "In dispensa"}
+                        </small>
+                        <h2>{focus.name}</h2>
+                        <p>
+                          {formatAmount(focus.quantity, focus.unit)}
+                          {focusExpiry && (
+                            <> · {focusExpiry.text.toLowerCase()}</>
+                          )}
+                        </p>
                         <button
-                          className="soon-card"
+                          className="button"
+                          aria-label={`Ricette con ${focus.name}`}
+                          onClick={() => openCatalog(null, focus.name)}
+                        >
+                          Vedi ricette <span aria-hidden="true">→</span>
+                        </button>
+                      </div>
+                    </section>
+                  )}
+                  {soon.length > 1 && (
+                    <section className="use-next">
+                      <h2>Da usare presto</h2>
+                      {soon.slice(1).map((f) => (
+                        <button
+                          key={f.id}
                           onClick={() => openCatalog(null, f.name)}
                           aria-label={`Ricette con ${f.name}`}
                         >
                           <FoodImage file={artFor(f.name)} size={40} />
-                          <strong>{f.name}</strong>
-                          <small>
-                            {f.quantity} {f.unit}
-                          </small>
+                          <span>
+                            <strong>{f.name}</strong>
+                            <small>{formatAmount(f.quantity, f.unit)}</small>
+                          </span>
                           {f.expires ? (
                             <ExpiryChip expires={f.expires} />
                           ) : (
-                            <span className="expiry-chip mine">
-                              Scelto da te
-                            </span>
+                            <small>Scelto da te</small>
                           )}
+                          <span aria-hidden="true">›</span>
                         </button>
-                      </li>
-                    ))}
-                  </ul>
+                      ))}
+                    </section>
+                  )}
+                  {!focus && (
+                    <section className="card">
+                      <h2>Partiamo dalla dispensa.</h2>
+                      <p>Aggiungi un alimento per trovare una prima idea.</p>
+                      <Button
+                        onClick={() => {
+                          go("Dispensa");
+                          setEdit(null);
+                        }}
+                      >
+                        Aggiungi alimento
+                      </Button>
+                    </section>
+                  )}
+                </div>
+                <section className="impact-card" aria-labelledby="impact-title">
+                  <div>
+                    <h2 id="impact-title">Ultimi 7 giorni</h2>
+                    <small>In base ai pasti che hai confermato</small>
+                  </div>
+                  <div className="impact-stats">
+                    <div>
+                      <strong>{cookedWeek.length}</strong>
+                      <small>
+                        {cookedWeek.length === 1
+                          ? "pasto cucinato"
+                          : "pasti cucinati"}
+                      </small>
+                    </div>
+                    <div>
+                      <strong>{rescued.size}</strong>
+                      <small>
+                        {rescued.size === 1
+                          ? "alimento prioritario usato"
+                          : "alimenti prioritari usati"}
+                      </small>
+                    </div>
+                  </div>
+                  {wasteWeek.length > 0 && (
+                    <p className="impact-waste">
+                      Finiti · {wasteWeek.length - thrown.length} · Buttati ·{" "}
+                      {thrown.length}
+                      {thrown.length
+                        ? ` (${thrown.map((w) => w.name.toLowerCase()).join(", ")})`
+                        : ""}
+                    </p>
+                  )}
+                  {cookedWeek.length > 0 && (
+                    <p className="impact-last">
+                      Ultimo: {cookedWeek[cookedWeek.length - 1].title}
+                      {rescued.size ? ` · ${[...rescued].join(", ")}` : ""}
+                    </p>
+                  )}
                 </section>
-              )}
-              {!focus && (
-                <section className="card">
-                  <h2>Partiamo dalla dispensa.</h2>
-                  <p>Aggiungi un alimento per trovare una prima idea.</p>
-                  <Button
-                    onClick={() => {
-                      go("Dispensa");
-                      setEdit(null);
-                    }}
-                  >
-                    Aggiungi alimento
-                  </Button>
-                </section>
-              )}
-              <div className="section-heading">
-                <h2>Il tuo prossimo pasto</h2>
-                {next && <small>Dal calendario</small>}
               </div>
-              {mealCard()}
-              {next && (
-                <>
-                  <Button secondary onClick={() => openRecipe(next.recipe)}>
-                    Vedi preparazione
-                  </Button>
+              <div className="day-column">
+                <div className="today-plan">
+                  <div className="section-heading">
+                    <h2>Il tuo prossimo pasto</h2>
+                    {next && <small>Dal calendario</small>}
+                  </div>
+                  {mealCard()}
+                  {next && (
+                    <>
+                      <Button secondary onClick={() => openRecipe(next.recipe)}>
+                        Vedi preparazione
+                      </Button>
+                      <div className="button-pair">
+                        <Button secondary onClick={() => go("Pasti")}>
+                          Cambia programma
+                        </Button>
+                        <Button
+                          secondary
+                          onClick={() => {
+                            setCompareFocus(null);
+                            setCompareOpen(true);
+                          }}
+                        >
+                          Confronta opzioni
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="today-links">
                   <div className="button-pair">
-                    <Button secondary onClick={() => go("Pasti")}>
-                      Cambia programma
+                    <Button secondary onClick={startIdeas}>
+                      Trova un’idea
                     </Button>
-                    <Button secondary onClick={() => setCompareOpen(true)}>
-                      Confronta opzioni
+                    <Button secondary onClick={() => openCatalog()}>
+                      Esplora il ricettario
                     </Button>
                   </div>
-                </>
-              )}
-              <Button secondary onClick={() => openCatalog()}>
-                Esplora il ricettario
-              </Button>
-              <button className="shopping-shortcut" onClick={openWeek}>
-                <FoodImage
-                  file={
-                    nextMeals.length
-                      ? dishArt(mealInfo(nextMeals[0].recipe).title)
-                      : "dish-bowl.svg"
-                  }
-                />
-                <span>
-                  <strong>I pasti della settimana</strong>
-                  <small>
-                    {nextMeals.length
-                      ? `${nextMeals.length === 1 ? "1 pasto" : `${nextMeals.length} pasti`} in programma · prossimo: ${occasionLabel(nextMeals[0]).toLowerCase()}`
-                      : "Dai un’occasione concreta alle scorte"}
-                  </small>
-                </span>
-                <span aria-hidden="true">›</span>
-              </button>
-              <button className="shopping-shortcut" onClick={openShopping}>
-                <FoodImage file="generic-food.svg" />
-                <span>
-                  <strong>La tua lista della spesa</strong>
-                  <small>
-                    {state.shopping.filter((item) => !item.checked).length} da
-                    prendere ·{" "}
-                    {state.shopping.filter((item) => item.checked).length}{" "}
-                    acquistati
-                  </small>
-                </span>
-                <span aria-hidden="true">›</span>
-              </button>
-              <section className="impact-card" aria-labelledby="impact-title">
-                <div>
-                  <h2 id="impact-title">Ultimi 7 giorni</h2>
-                  <small>
-                    Registrati solo quando confermi un pasto cucinato
-                  </small>
+                  <button className="shopping-shortcut" onClick={openWeek}>
+                    <FoodImage
+                      file={
+                        nextMeals.length
+                          ? dishArt(mealInfo(nextMeals[0].recipe).title)
+                          : "salad.webp"
+                      }
+                    />
+                    <span>
+                      <strong>I pasti della settimana</strong>
+                      <small>
+                        {nextMeals.length
+                          ? `${nextMeals.length === 1 ? "1 pasto" : `${nextMeals.length} pasti`} in programma · prossimo: ${occasionLabel(nextMeals[0]).toLowerCase()}`
+                          : "Dai un’occasione concreta alle scorte"}
+                      </small>
+                    </span>
+                    <span aria-hidden="true">›</span>
+                  </button>
+                  <button className="shopping-shortcut" onClick={openShopping}>
+                    <FoodImage file="spesa.webp" />
+                    <span>
+                      <strong>La tua lista della spesa</strong>
+                      <small>
+                        {state.shopping.filter((item) => !item.checked).length}{" "}
+                        da prendere ·{" "}
+                        {state.shopping.filter((item) => item.checked).length}{" "}
+                        acquistati
+                      </small>
+                    </span>
+                    <span aria-hidden="true">›</span>
+                  </button>
                 </div>
-                <div className="impact-stats">
-                  <div>
-                    <strong>{cookedWeek.length}</strong>
-                    <small>
-                      {cookedWeek.length === 1
-                        ? "pasto cucinato"
-                        : "pasti cucinati"}
-                    </small>
-                  </div>
-                  <div>
-                    <strong>{rescued.size}</strong>
-                    <small>
-                      {rescued.size === 1
-                        ? "alimento da usare presto, usato"
-                        : "alimenti da usare presto, usati"}
-                    </small>
-                  </div>
-                </div>
-                {wasteWeek.length > 0 && (
-                  <p className="impact-waste">
-                    Alimenti rimossi: {wasteWeek.length - thrown.length} finiti
-                    · {thrown.length} buttati
-                    {thrown.length
-                      ? ` (${thrown.map((w) => w.name.toLowerCase()).join(", ")})`
-                      : ""}
-                  </p>
-                )}
-                {cookedWeek.length > 0 && (
-                  <p className="impact-last">
-                    Ultimo: {cookedWeek[cookedWeek.length - 1].title}
-                    {rescued.size ? ` · ${[...rescued].join(", ")}` : ""}
-                  </p>
-                )}
-              </section>
-              <p className="footnote">
-                Dati di esempio modificabili · Fridgy usa un ricettario
-                dimostrativo.
-              </p>
+              </div>
             </>
           )}
           {tab === "Dispensa" && (
             <>
               <div className="intro">
                 <h1 ref={heading} tabIndex={-1}>
-                  Quello che hai.
+                  La tua dispensa
                 </h1>
-                <p>Scorte aggiornate da te, quando serve.</p>
+                <p>
+                  {inStock.length === 1
+                    ? "1 alimento"
+                    : inStock.length + " alimenti"}{" "}
+                  · {soon.length} da usare presto
+                </p>
               </div>
               <div className="pantry-switch" aria-label="Scorte e acquisti">
                 <button
@@ -1166,16 +1071,7 @@ function Ciby({
                       </button>
                     ))}
                   </div>
-                  <div className="priority-label">
-                    <strong>Da usare per primi</strong>
-                    <small>Scelti da te</small>
-                  </div>
                   <section className="add-food-panel">
-                    <h2>La dispensa la scegli tu.</h2>
-                    <p>
-                      Scrivi qualsiasi alimento: non serve trovarlo in un
-                      elenco.
-                    </p>{" "}
                     <Button
                       onClick={() => {
                         setRemoveConfirm(false);
@@ -1196,7 +1092,9 @@ function Ciby({
                       .filter(
                         (f) =>
                           (filter === "Tutto" || f.place === filter) &&
-                          f.name.toLowerCase().includes(query.toLowerCase()),
+                          f.name
+                            .toLowerCase()
+                            .includes(query.trim().toLowerCase()),
                       )
                       .map((f) => (
                         <div className="food-item" key={f.id}>
@@ -1213,7 +1111,7 @@ function Ciby({
                               <span className="food-top">
                                 <strong>{f.name}</strong>
                                 <small>
-                                  {f.quantity} {f.unit}
+                                  {formatAmount(f.quantity, f.unit)}
                                 </small>
                               </span>
                               <span className="food-tags">
@@ -1241,11 +1139,24 @@ function Ciby({
                     {!inStock.some(
                       (f) =>
                         (filter === "Tutto" || f.place === filter) &&
-                        f.name.toLowerCase().includes(query.toLowerCase()),
+                        f.name
+                          .toLowerCase()
+                          .includes(query.trim().toLowerCase()),
                     ) && (
                       <div className="empty">
                         <h3>Nessun alimento qui.</h3>
                         <p>Cambia filtro o aggiungi ciò che hai.</p>
+                        {(query || filter !== "Tutto") && (
+                          <Button
+                            secondary
+                            onClick={() => {
+                              setFilter("Tutto");
+                              setQuery("");
+                            }}
+                          >
+                            Mostra tutti gli alimenti
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1266,18 +1177,18 @@ function Ciby({
                 <p>
                   {fridgy
                     ? aiFailure
-                      ? "Ultima risposta in modalità demo: il servizio AI non era disponibile. Puoi riprovare o verificare un altro modello."
+                      ? "Ultima risposta in modalità locale: il servizio AI non era disponibile. Puoi riprovare o verificare un altro modello."
                       : `AI attiva · ${providers[fridgy.provider].label}, ${fridgy.model}${fridgyFromFile ? " · chiave dal file locale" : ""}. Fridgy vede dispensa, pasti e spesa; le modifiche le confermi tu.`
-                    : "Demo conversazionale, senza AI generativa. Le proposte si basano sulle scorte indicate."}
+                    : "Suggerimenti dalle tue scorte, senza AI generativa."}
                 </p>
-                {!testing && (
+                {
                   <button
                     className="text-button"
                     onClick={() => setFridgySetup(true)}
                   >
                     {fridgy ? "Impostazioni AI" : "Attiva l’AI gratuita"}
                   </button>
-                )}
+                }
               </div>
               <button
                 className="text-button"
@@ -1309,21 +1220,22 @@ function Ciby({
                         ? "Tu"
                         : m.ai
                           ? "Fridgy · AI"
-                          : "Fridgy · Demo AI"}
+                          : "Fridgy · Locale"}
                     </span>
                     <p>{m.text}</p>
                     {m.actions && m.actions.length > 0 && (
                       <div className="message-actions">
                         {m.actions.map((action, n) => {
                           const done = doneActions.includes(actionKey(i, n));
+                          const option = proposal(action);
                           return (
                             <button
                               key={n}
-                              disabled={done}
+                              disabled={done || !option.available || thinking}
                               onClick={() => runAction(action, actionKey(i, n))}
                             >
                               {done ? "Fatto · " : ""}
-                              {actionLabel(action)}
+                              {(done && action.receipt) || option.label}
                             </button>
                           );
                         })}
@@ -1399,7 +1311,7 @@ function Ciby({
               >
                 <input
                   aria-label="Messaggio per Fridgy"
-                  placeholder="Scrivi o cambia un ingrediente…"
+                  placeholder="Scrivi a Fridgy…"
                   value={draft}
                   maxLength={500}
                   onChange={(e) => setDraft(e.target.value)}
@@ -1417,9 +1329,13 @@ function Ciby({
             <>
               <div className="intro">
                 <h1 ref={heading} tabIndex={-1}>
-                  Cambiano i piani.
+                  I tuoi pasti
                 </h1>
-                <p>Sposta un pasto, senza rifare tutto.</p>
+                <p>
+                  {nextMeals.length === 1
+                    ? "1 pasto in programma"
+                    : nextMeals.length + " pasti in programma"}
+                </p>
               </div>
               <div
                 className="pantry-switch"
@@ -1439,11 +1355,9 @@ function Ciby({
                 </button>
               </div>
               <div className="pasti-tools">
-                <button onClick={() => openCatalog()}>
-                  <span aria-hidden="true">📖</span> Ricettario
-                </button>
+                <button onClick={() => openCatalog()}>Ricettario</button>
                 <button onClick={openShopping}>
-                  <span aria-hidden="true">🛒</span> Spesa
+                  Spesa
                   <span className="count">
                     {state.shopping.filter((i) => !i.checked).length}
                   </span>
@@ -1492,20 +1406,21 @@ function Ciby({
                 />
               ) : (
                 <>
-                  <section className="card">
-                    <h2>Che cosa prepariamo?</h2>
-                    <p>
-                      Esplora le ricette a partire da quello che hai. Puoi
-                      cambiare il pasto salvato in qualsiasi momento.
-                    </p>
-                    <Button onClick={() => openCatalog()}>
-                      Esplora ricette e cambia pasto
-                    </Button>
-                    <Button secondary onClick={() => setCompareOpen(true)}>
-                      Confronta adattare e rinviare
-                    </Button>
-                  </section>
                   {mealCard()}
+                  <div className="button-pair">
+                    <Button secondary onClick={() => openCatalog()}>
+                      {next ? "Cambia ricetta" : "Scegli una ricetta"}
+                    </Button>
+                    <Button
+                      secondary
+                      onClick={() => {
+                        setCompareFocus(null);
+                        setCompareOpen(true);
+                      }}
+                    >
+                      Confronta opzioni
+                    </Button>
+                  </div>
                   {next && nextInfo ? (
                     (() => {
                       const options = occasions(next.id).filter(
@@ -1852,7 +1767,7 @@ function Ciby({
                 ai: Boolean(settings),
                 text: settings
                   ? aiGreeting
-                  : "Sono tornato alla modalità demo. Per quante persone cucini e quanto tempo vuoi dedicare?",
+                  : "Sono tornato alla modalità locale. Per quante persone cucini e quanto tempo vuoi dedicare?",
               },
             ]);
             setNotice(
@@ -1887,7 +1802,7 @@ function Ciby({
           }}
         />
       )}
-      {showIntro && <Onboarding onDone={closeIntro} />}
+      {showIntro && <Onboarding onDone={() => setShowIntro(false)} />}
       {edit !== undefined && (
         <Modal
           title={
@@ -2098,7 +2013,15 @@ function Ciby({
           )!;
           const detailMissing = detailOption.items.filter((i) => !i.ok);
           return (
-            <Modal title={recipes[detail].title} onClose={() => setDetail(null)}>
+            <Modal
+              title={recipes[detail].title}
+              onClose={() => setDetail(null)}
+            >
+              <img
+                className="dish-cover"
+                src={asset(dishArt(recipes[detail].title))}
+                alt=""
+              />
               <p>
                 {recipes[detail].time} minuti stimati · {detailServings}{" "}
                 {detailServings === 1 ? "porzione" : "porzioni"}
@@ -2108,7 +2031,12 @@ function Ciby({
                 {detailOption.items.map((i) => (
                   <li key={i.key} className={i.ok ? "ok" : "missing"}>
                     <span aria-hidden="true">{i.ok ? "✓" : "!"}</span>
-                    {i.name}: {i.need} {i.unit}
+                    <img
+                      className="pantry-mini"
+                      alt=""
+                      src={asset(artFor(i.name))}
+                    />
+                    {i.name}: {formatAmount(i.need, i.unit)}
                     <small>
                       {i.ok
                         ? ` · ne hai ${i.have}`
@@ -2245,46 +2173,47 @@ function Ciby({
           </Button>
         </Modal>
       )}
-      {showSettings && testing && activeTrial && (
-        <Modal title="Sessione di prova" onClose={() => setShowSettings(false)}>
-          <p>
-            <strong>{activeTrial.title}</strong> · {activeTrial.description}
-          </p>
-          <p>
-            Puoi ricominciare con gli stessi dati di esempio, cambiare scenario
-            di prova o tornare ai tuoi dati personali.
-          </p>
-          <Button onClick={onRestartTrial}>Ricomincia la prova</Button>
-          {trialScenarios
-            .filter((sc) => sc.id !== activeTrial.id)
-            .map((sc) => (
-              <Button
-                key={sc.id}
-                secondary
-                onClick={() => onStartTrial(sc.id)}
-              >
-                {sc.buttonLabel}
-              </Button>
-            ))}
-          <Button secondary onClick={onExitTrial}>
-            Esci dalla prova
-          </Button>
-        </Modal>
-      )}
-      {showSettings && !testing && (
+      {showSettings && (
         <Modal
-          title="Il tuo prototipo"
+          title="Il tuo profilo"
           onClose={() => {
             setShowSettings(false);
-            setScenarioConfirm(null);
             setResetConfirm(false);
           }}
         >
-          <p>
-            CIBY salva alimenti, pasto, preferiti e lista della spesa solo in
-            questo browser. Senza una chiave Fridgy è una demo a regole; puoi
-            collegare un modello AI gratuito dalla scheda Fridgy.
-          </p>
+          <form
+            className="profile-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const value = draftName.trim();
+              if (!value) return;
+              try {
+                localStorage.setItem("ciby-name", value);
+              } catch {
+                setStorageError(true);
+              }
+              setName(value);
+              setShowSettings(false);
+              setResetConfirm(false);
+            }}
+          >
+            <label>
+              Nome
+              <input
+                maxLength={32}
+                required
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+              />
+            </label>
+            <Button
+              type="submit"
+              disabled={!draftName.trim() || draftName.trim() === name}
+            >
+              Salva nome
+            </Button>
+          </form>
+          <p>Il profilo, la dispensa e i pasti restano su questo browser.</p>
           <fieldset className="theme-picker">
             <legend>Aspetto</legend>
             <p>Colori più scuri per usare CIBY di notte.</p>
@@ -2313,86 +2242,6 @@ function Ciby({
               in questo browser.
             </small>
           </fieldset>
-          <section className="scenario-picker" aria-labelledby="trial-title">
-            <h3 id="trial-title">Prova di usabilità</h3>
-            <p className="footnote">
-              Avvia una sessione isolata senza modificare i tuoi dati personali
-              e senza usare la chiave AI.
-            </p>
-            {trialScenarios.map((sc) => (
-              <div className="trial-option" key={sc.id}>
-                <strong>{sc.title}</strong>
-                <p className="footnote">{sc.description}</p>
-                <Button
-                  secondary={sc.id !== "c6"}
-                  onClick={() => onStartTrial(sc.id)}
-                >
-                  {sc.buttonLabel}
-                </Button>
-              </div>
-            ))}
-          </section>
-          <p>
-            Per una nuova sessione di prova puoi ripristinare le scorte di
-            esempio. Il ripristino elimina anche preferiti e lista della spesa.
-          </p>
-          <section className="scenario-picker" aria-labelledby="scenario-title">
-            <h3 id="scenario-title">Scenari per le prove</h3>
-            <p className="footnote">
-              Partono sempre dagli stessi dati. Caricarne uno sostituisce
-              scorte, pasti, spesa e conversazione in questo browser.
-            </p>
-            {scenarios.map((sc) =>
-              scenarioConfirm === sc.id ? (
-                <div className="scenario-confirm" key={sc.id}>
-                  <p>Sostituire i dati attuali con lo scenario di {sc.who}?</p>
-                  <div className="button-pair">
-                    <Button
-                      onClick={() => {
-                        setState(sc.build());
-                        setMessages([
-                          {
-                            role: "bot",
-                            ai: Boolean(fridgy),
-                            text: fridgy
-                              ? aiGreeting
-                              : "Ciao! Partiamo da quello che hai. Per quante persone cucini e quanto tempo vuoi dedicare?",
-                          },
-                        ]);
-                        setDoneActions([]);
-                        setShowIdeas(false);
-                        setExcluded([]);
-                        setScenarioConfirm(null);
-                        setShowSettings(false);
-                        go("Oggi");
-                        setActiveTask({ who: sc.who, task: sc.task });
-                        setNotice(`Scenario di ${sc.who} caricato.`);
-                      }}
-                    >
-                      Carica
-                    </Button>
-                    <Button secondary onClick={() => setScenarioConfirm(null)}>
-                      Annulla
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  key={sc.id}
-                  className="scenario-option"
-                  onClick={() => setScenarioConfirm(sc.id)}
-                >
-                  <span className="scenario-avatar">{sc.who[0]}</span>
-                  <span>
-                    <strong>
-                      {sc.who} · {sc.need}
-                    </strong>
-                    <small>{sc.task}</small>
-                  </span>
-                </button>
-              ),
-            )}
-          </section>
           <Button
             secondary
             onClick={() => {
@@ -2406,6 +2255,12 @@ function Ciby({
             <Button
               onClick={() => {
                 setState(structuredClone(initialState));
+                setFilter("Tutto");
+                setQuery("");
+                setCatalogMemory({ query: "", filter: "Tutte" });
+                setTimeLimit(30);
+                setWeekDay(undefined);
+                setUndo(null);
                 setMessages([
                   {
                     role: "bot",
@@ -2418,14 +2273,14 @@ function Ciby({
                 setShowSettings(false);
                 setResetConfirm(false);
                 go("Oggi");
-                setNotice("Dati di esempio ripristinati.");
+                setNotice("Dati iniziali ripristinati.");
               }}
             >
-              Conferma ripristino dei dati
+              Sostituisci scorte, pasti, preferiti, storico e spesa
             </Button>
           ) : (
             <Button secondary onClick={() => setResetConfirm(true)}>
-              Ripristina esempio
+              Ripristina dati iniziali
             </Button>
           )}
         </Modal>

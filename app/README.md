@@ -44,7 +44,7 @@ Questi comandi avviano la stessa web app usata su macOS; non richiedono backend,
 - **Pasti:** conseguenze del rinvio, cambio di porzioni, conferma e annullamento dell'ultimo spostamento della sessione.
 - **Consumo:** solo “Ho cucinato questo pasto” e la conferma successiva sottraggono gli ingredienti. Il consumo non si ripete due volte.
 
-Alimenti, pasto, ricette preferite e lista della spesa sono salvati in localStorage. Il dialogo e l'annullamento del rinvio restano nella sessione. Nessun account o backend. Browser e dispositivi diversi hanno dati separati; la cancellazione dei dati del sito li rimuove. Il pulsante M apre spiegazioni e ripristino dell'esempio con conferma.
+Alimenti, pasto, ricette preferite e lista della spesa sono salvati in localStorage. Il dialogo e l'annullamento del rinvio restano nella sessione. Nessun account o backend. Browser e dispositivi diversi hanno dati separati; la cancellazione dei dati del sito li rimuove. L’iniziale in alto apre l’unico profilo locale (Emanuele). Qui puoi cambiare il nome, rivedere la guida e ripristinare i dati iniziali con conferma.
 
 Il ricettario è piccolo: non interpreta qualsiasi richiesta e non verifica sicurezza alimentare, allergeni o diete. I tempi sono stime; per il riso va verificata la confezione. Nomi e unità degli ingredienti devono essere riconoscibili (zucchine, uova, riso in grammi, pomodori). Gli altri alimenti si possono gestire nella dispensa ma non generano nuove ricette.
 
@@ -295,7 +295,7 @@ Fonte tecnica: [Google, errori API](https://ai.google.dev/gemini-api/docs/api-er
 
 ## Aspetto e modalità notte
 
-Da M → Aspetto si sceglie Automatico, Chiaro oppure Notte. Automatico segue il sistema anche quando il tema del dispositivo cambia a pagina aperta. La preferenza è indipendente dalle scorte e viene salvata nel browser; si applica anche a dialoghi, ricettario, settimana e chat. Non serve un servizio esterno. La preferenza è applicata prima del rendering per evitare un lampo chiaro all'apertura.
+Da Profilo → Aspetto si sceglie Automatico, Chiaro oppure Notte. Automatico segue il sistema anche quando il tema del dispositivo cambia a pagina aperta. La preferenza è indipendente dalle scorte e viene salvata nel browser; si applica anche a dialoghi, ricettario, settimana e chat. Non serve un servizio esterno. La preferenza è applicata prima del rendering per evitare un lampo chiaro all'apertura.
 
 ### Cambio modello e palette notte
 
@@ -305,12 +305,12 @@ Il tema notte usa nero bluastro (#090d14), pannelli antracite (#131b28), selezio
 
 Nelle impostazioni Fridgy, “Copia chiave” copia anche la chiave già salvata. Rimane mascherata finché non si usa “Mostra chiave”. Se il browser non permette la copia automatica (per esempio su HTTP locale), viene selezionata per la copia manuale. La copia non rimuove né risalva la chiave e non la inserisce nei messaggi di stato.
 
-## Iterazione: dispensa dalla spesa, conversazione e scenari di prova
+## Iterazione: dispensa dalla spesa e conversazione
 
 - **Porta tutto in dispensa:** nella lista della spesa, “Porta in dispensa gli acquistati” (o “Porta tutta la lista in dispensa” se nulla è spuntato) apre un riepilogo. Per ogni voce si conferma la quantità comprata davvero, mentre unità e posizione sono proposte (per esempio riso in grammi in dispensa, pollo in grammi in frigo) e la data è facoltativa. Le quantità delle ricette compaiono solo come riferimento. Con un'unica conferma gli alimenti entrano in dispensa ed escono dalla lista; le scorte già presenti non vengono modificate. Chiudere la finestra non cambia nulla.
 - **−1 in dispensa:** accanto agli alimenti contati a pezzi o confezioni, “−1” segna subito un'unità usata senza aprire il modulo. A zero l'alimento esce dalle scorte e viene contato come finito nel riepilogo degli ultimi 7 giorni.
 - **Conversazione salvata:** gli ultimi 40 messaggi con Fridgy, e lo stato dei pulsanti già usati, restano dopo un ricaricamento della pagina. “Ripristina esempio” e il cambio di impostazioni AI ripartono da capo.
-- **Scenari per le prove (M → Scenari per le prove):** tre situazioni costruite sulle personas C2, sempre uguali a ogni avvio: Marta (B01, mozzarella in scadenza da collocare), Gianfranco (B02, cena in 15 minuti dopo le lezioni), Luca (B03/B04, manca il pollo per la bowl di stasera). Caricare uno scenario chiede conferma, sostituisce i dati del browser e mostra il compito in Oggi finché non viene nascosto.
+Gli scenari di usabilità sono disponibili solo nei test automatici.
 
 Fridgy → Nuova chat apre una conferma per svuotare messaggi, proposte e correzioni della conversazione, compreso il salvataggio locale. Chiave AI, dispensa, pasti e spesa non vengono cancellati. Il comando è disponibile quando l'assistente ha terminato la risposta.
 
@@ -329,3 +329,9 @@ Le icone distinte aggiunte comprendono pera, fagioli, parmigiano, pecorino, rico
 Il passaggio a Vite 6 / Vitest 3 proposto da `npm audit fix --force` è stato valutato e scartato: introduce due vulnerabilità critiche (Tinypool, GHSA-5gmw-xhrv-c9v3 e GHSA-85c8-ppgw-ccpr) e quelle di `@vitest/mocker` (GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8), corrette solo da Vitest 4.1.11/4.1.12. Restano quindi Vite 7.3.8 e Vitest 4.1.12.
 
 `npm audit` segnala ancora 5 voci “alte” che derivano tutte da `picomatch` ≤ 4.0.7 (ReDoS, GHSA-fc5q-39xc-vjpf), per cui al 17 novembre 2026 non esiste una versione corretta. Riguarda solo strumenti di sviluppo che elaborano pattern scritti nel progetto, non input degli utenti, e non entra nella build pubblicata. Non usare `npm audit fix --force`: torna alle versioni vulnerabili. Ricontrollare quando `picomatch` pubblicherà una correzione.
+
+### Fridgy e comandi rapidi
+
+In modalità locale si può chiedere una modifica per volta. Per esempio, «Aggiungi 2 mele in dispensa», «Togli 100 g di riso dalla dispensa», «Aggiungi latte alla spesa», «Rimuovi il latte dalla spesa», «Programma la caprese domani a pranzo per due» oppure «Togli il pranzo di domani». Per il calendario indicare il nome esatto del piatto e oggi, domani o dopodomani. Con un modello configurato sono disponibili anche proposte da richieste libere. Ogni pulsante conferma solo la modifica descritta. Annulla ripristina lo stato precedente all’ultima operazione.
+
+Le illustrazioni WebP dei piatti e degli ingredienti sono incluse nel pacchetto offline. Per un alimento libero non riconosciuto è previsto un cesto della spesa.

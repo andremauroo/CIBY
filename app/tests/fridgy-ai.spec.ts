@@ -63,7 +63,7 @@ test("Fridgy con AI riceve il contesto e propone azioni da confermare", async ({
   await expect(page.getByRole("log")).toContainText("Fridgy · AI");
   await expect(page.getByRole("log")).not.toContainText("[[");
   expect(auth).toBe("Bearer gsk_prova");
-  expect(body!.messages[0].content).toContain("Mozzarella: 1 pezzi");
+  expect(body!.messages[0].content).toContain("Mozzarella: 1 pezzo");
   expect(body!.messages.at(-1)).toEqual({
     role: "user",
     content: "Cosa rischio di sprecare?",
@@ -83,7 +83,7 @@ test("Fridgy con AI riceve il contesto e propone azioni da confermare", async ({
     page.getByRole("button", { name: /Fatto · Aggiungi Basilico/ }),
   ).toBeDisabled();
   await page.getByRole("button", { name: /Apri Caprese/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("Mozzarella: 1 pezzi");
+  await expect(page.getByRole("dialog")).toContainText("Mozzarella: 1 pezzo");
   await page.getByRole("button", { name: "Chiudi finestra" }).click();
   await page.getByRole("button", { name: "Pasti", exact: true }).click();
   await page.getByRole("button", { name: /^Settimana/ }).click();
@@ -110,13 +110,15 @@ test("se il servizio non risponde Fridgy lo dice e continua in demo", async ({
   await page.getByLabel("Messaggio per Fridgy").fill("per due, 20 minuti");
   await page.getByRole("button", { name: "Invia messaggio" }).click();
   await expect(page.getByRole("log")).toContainText("limite gratuito");
-  await expect(page.getByRole("log")).toContainText("modalità demo");
+  await expect(page.getByRole("log")).toContainText("modalità locale");
   await expect(
     page.getByRole("button", { name: /Frittata di zucchine/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Impostazioni AI" }).click();
   await page
-    .getByRole("button", { name: "Rimuovi la chiave e torna alla demo" })
+    .getByRole("button", {
+      name: "Rimuovi la chiave e torna alla modalità locale",
+    })
     .click();
   await expect(page.locator(".fridgy-mode")).toContainText(
     "senza AI generativa",
@@ -145,7 +147,7 @@ test("503 persistente mostra la demo e riprovare recupera senza duplicare la dom
   await page.getByLabel("Messaggio per Fridgy").fill("Cosa preparo?");
   await page.getByRole("button", { name: "Invia messaggio" }).click();
   await expect(page.getByRole("log")).toContainText("sovraccarico");
-  await expect(page.locator(".fridgy-mode")).toContainText("modalità demo");
+  await expect(page.locator(".fridgy-mode")).toContainText("modalità locale");
   await page
     .getByRole("button", { name: "Riprova con AI", exact: true })
     .click();
@@ -184,4 +186,48 @@ test("nuova chat cancella lo storico anche al ricaricamento e conserva chiave e 
       data: JSON.parse(localStorage.getItem("ciby-v1") || "null"),
     })),
   ).toEqual(before);
+});
+
+test("Fridgy propone variazioni da una richiesta libera senza modificare nulla prima del tocco", async ({
+  page,
+}) => {
+  await page.route(`${base}/chat/completions`, (r) =>
+    r.fulfill({
+      json: {
+        choices: [
+          {
+            message: {
+              content:
+                "Confermi? [[dispensa:Latte:1:l:Frigo]][[togli-dispensa:Riso:50:g]][[togli-pasto:0:Cena]]",
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await connect(page);
+  const state = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("ciby-v1")!));
+  const before = await state();
+  await page
+    .getByLabel("Messaggio per Fridgy")
+    .fill(
+      "Ho comprato un litro di latte, usato 50 g di riso e salto la cena di oggi.",
+    );
+  await page.getByLabel("Invia messaggio").click();
+  const actions = page.locator(".message-actions button");
+  await expect(actions).toHaveCount(3);
+  expect(await state()).toEqual(before);
+  for (const button of await actions.all()) await button.click();
+  const after = await state();
+  expect(after.foods.at(-1)).toMatchObject({
+    name: "Latte",
+    place: "Frigo",
+    quantity: 1,
+    unit: "l",
+  });
+  expect(
+    after.foods.find((f: { name: string }) => f.name === "Riso").quantity,
+  ).toBe(200);
+  expect(after.week).toHaveLength(0);
 });

@@ -4,7 +4,7 @@ test("modalità notte persistente e automatica seguono la scelta della persona",
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
+  await page.getByRole("button", { name: "Profilo e impostazioni" }).click();
   await page.getByRole("radio", { name: "Notte", exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Chiudi finestra" }).click();
@@ -18,7 +18,7 @@ test("modalità notte persistente e automatica seguono la scelta della persona",
     expect(bg).toBe("rgb(9, 13, 20)");
   }
   await page.screenshot({ path: "test-results/notte-390.png", fullPage: true });
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
+  await page.getByRole("button", { name: "Profilo e impostazioni" }).click();
   await page.getByRole("radio", { name: "Automatico", exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });

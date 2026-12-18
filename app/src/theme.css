@@ -92,7 +92,6 @@
 :root[data-theme="dark"] .app-shell {
   border-color: var(--color-border);
 }
-:root[data-theme="dark"] .desktop-note,
 :root[data-theme="dark"] .app-header,
 :root[data-theme="dark"] .bottom-nav {
   border-color: var(--color-border);
@@ -110,9 +109,6 @@
   :root[data-theme="dark"] {
     background: #070a10;
   }
-}
-:root[data-theme="dark"] .scenario {
-  background: var(--color-card);
 }
 :root[data-theme="dark"] .impact-stats strong {
   color: var(--color-text);

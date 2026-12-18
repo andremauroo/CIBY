@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Modal, Button, asset } from "./components";
 import {
+  artFor,
+  formatAmount,
   dishArt,
   isoDay,
   mealInfo,
@@ -125,9 +127,14 @@ export default function RecipeCatalog({
     setFeedback("");
   }
   return (
-    <Modal title={meal ? meal.title : "Un primo ricettario"} onClose={onClose}>
+    <Modal
+      key={meal?.id ?? "list"}
+      title={meal ? meal.title : "Ricettario"}
+      onClose={onClose}
+    >
       {meal ? (
         <>
+          <img className="dish-cover" src={asset(dishArt(meal.title))} alt="" />
           <div className="catalog-detail-actions">
             <button className="text-button" onClick={() => openMeal(null)}>
               Torna alle ricette
@@ -144,21 +151,20 @@ export default function RecipeCatalog({
             </button>
           </div>
           <p className="catalog-notice">
-            Sintesi CIBY in italiano · Dosi della fonte per {meal.servingsLabel}
-            {" persone"}. Le quantità non vengono adattate automaticamente.{" "}
+            Dosi della fonte per {meal.servingsLabel}
+            {" persone"}.{" "}
             {meal.minutes === null
               ? "Tempo non disponibile."
               : `Preparazione e cottura: circa ${meal.minutes} min.`}{" "}
-            {meal.timingNote}
+            {meal.timingNote?.startsWith("Tempo indicativo")
+              ? null
+              : meal.timingNote}
           </p>
           <section className="catalog-plan" aria-labelledby="plan-title">
             <h3 id="plan-title">Mettila in programma</h3>
             <p className="footnote">
-              Le dosi della fonte (
-              {meal.servingsLabel || "porzioni non indicate"}) sono riportate
-              alle tue porzioni quando la quantità è numerica e l’alimento è
-              tracciato. Le altre restano da confermare e non vengono mai
-              sottratte dalle scorte.
+              Adatto alle porzioni solo le dosi verificabili. Le altre restano
+              da confermare.
             </p>
             <div className="segmented" role="group" aria-label="Porzioni">
               {[1, 2].map((n) => (
@@ -235,6 +241,12 @@ export default function RecipeCatalog({
                         setFeedback("");
                       }}
                     />
+                    <img
+                      width="42"
+                      height="42"
+                      src={asset(artFor(i.name))}
+                      alt=""
+                    />
                     <span>
                       <strong>{i.label}</strong>
                       <small>
@@ -247,7 +259,7 @@ export default function RecipeCatalog({
                         className={`ingredient-stock ${i.recognized ? "recognized" : "unrecognized"}`}
                       >
                         {i.recognized
-                          ? `Riconosciuto: ${i.foods.map((f) => `${f.name} ${f.quantity} ${f.unit}`).join(", ")}`
+                          ? `Riconosciuto: ${i.foods.map((f) => `${f.name} ${formatAmount(f.quantity, f.unit)}`).join(", ")}`
                           : "Non riconosciuto in dispensa"}
                       </span>
                     </span>
@@ -293,12 +305,15 @@ export default function RecipeCatalog({
         </>
       ) : (
         <>
-          <p className="catalog-notice">
-            {catalogMeals.length} ricette di cucina italiana selezionate da
-            GialloZafferano, Cucchiaio d’Argento e La Cucina Italiana. Salva le
-            preferite e controlla cosa hai già. Ogni scheda include una sintesi
-            CIBY e il link alla fonte.
-          </p>
+          <label className="catalog-search">
+            <span className="sr-only">Cerca per titolo o ingrediente</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cerca un piatto o un ingrediente"
+            />
+          </label>
           <div className="filters catalog-filters" aria-label="Filtra ricette">
             {["Tutte", "Dalla dispensa", "Preferite"].map((value) => (
               <button
@@ -324,19 +339,11 @@ export default function RecipeCatalog({
                   aria-pressed={n === 30 ? maxTime >= 30 : maxTime === n}
                   onClick={() => onMaxTimeChange(n)}
                 >
-                  {n === 30 ? "Qualsiasi tempo" : `Entro ${n} min`}
+                  {n === 30 ? "Tutti i tempi" : `Entro ${n} min`}
                 </button>
               ))}
             </div>
           )}
-          <label className="catalog-search">
-            Cerca per titolo o ingrediente
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Per esempio pasta, tomato…"
-            />
-          </label>
           {focusKey && onCompare && (
             <button
               className="catalog-compare"
@@ -355,7 +362,7 @@ export default function RecipeCatalog({
             </button>
           )}
           <p className="catalog-results" role="status">
-            {visible.length} ricette
+            {visible.length} {visible.length === 1 ? "ricetta" : "ricette"}
             {maxTime < 30 ? ` entro ${maxTime} minuti` : ""}
             {filter === "Dalla dispensa"
               ? " con almeno un ingrediente riconosciuto"
@@ -370,7 +377,12 @@ export default function RecipeCatalog({
                   onClick={() => openMeal(m.id)}
                   key={m.id}
                 >
-                  <img className="dish" src={asset(dishArt(m.title))} alt="" />
+                  <img
+                    loading="lazy"
+                    className="dish"
+                    src={asset(dishArt(m.title))}
+                    alt=""
+                  />
                   <strong>{m.title}</strong>
                   {favoriteIds.includes(m.id) && (
                     <span className="catalog-saved">
@@ -394,12 +406,11 @@ export default function RecipeCatalog({
                     );
                   })()}
                   <small>
-                    {m.ingredients.length} ingredienti · {m.region} ·{" "}
-                    {m.sourceName}
+                    {m.region} · {m.sourceName}
                   </small>
                   <small>
                     {recognized.length
-                      ? `Riconosco in dispensa: ${recognized.join(", ")}`
+                      ? `In dispensa: ${recognized.join(", ")}`
                       : "Ingredienti da verificare"}
                   </small>
                 </button>

@@ -155,7 +155,7 @@ describe("Servizi gratuiti compatibili", () => {
     const body = JSON.parse(String(init.body));
     expect(body.model).toBe("m");
     expect(body.messages[0].role).toBe("system");
-    expect(body.messages[0].content).toContain("Mozzarella: 1 pezzi");
+    expect(body.messages[0].content).toContain("Mozzarella: 1 pezzo");
     expect(body.messages[1]).toEqual({ role: "user", content: "Cosa cucino?" });
   });
   it("distingue chiave rifiutata, limite gratuito e risposta vuota", async () => {

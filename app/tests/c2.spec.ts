@@ -47,7 +47,7 @@ test("introduzione rivedibile e storico solo dopo conferma consumo", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Opzioni del prototipo" }).click();
+  await page.getByRole("button", { name: "Profilo e impostazioni" }).click();
   await page.getByRole("button", { name: "Rivedi l’introduzione" }).click();
   await expect(page.getByRole("dialog")).toContainText(
     "Parti da quello che hai.",

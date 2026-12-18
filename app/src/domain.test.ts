@@ -1,9 +1,8 @@
 import { catalogMeals } from "./catalog";
 import {
   buildC6UsabilityScenario,
-  scenarios,
-  trialScenarios,
-} from "./scenarios";
+  buildUsabilityScenario,
+} from "../tests/scenarios";
 import { describe, it, expect } from "vitest";
 import {
   canonical,
@@ -227,6 +226,8 @@ describe("Conversioni delle quantità", () => {
     expect(convert(250, "ml", "l")).toBe(0.25);
     expect(convert(2, "pezzi", "g")).toBeNull();
     expect(formatAmount(1500, "g")).toBe("1,5 kg");
+    expect(formatAmount(1, "pezzi")).toBe("1 pezzo");
+    expect(formatAmount(1, "confezioni")).toBe("1 confezione");
     expect(formatAmount(160, "g")).toBe("160 g");
   });
   it("0,5 kg di riso vale 500 g per ricette, bilancio e consumo", () => {
@@ -446,7 +447,7 @@ describe("Dalla spesa alla dispensa", () => {
         unit: "g",
         place: "Frigo",
         priority: false,
-        art: "chicken.svg",
+        art: "chicken.webp",
         expires: isoDay(2),
       },
     ]);
@@ -456,13 +457,9 @@ describe("Dalla spesa alla dispensa", () => {
     expect(stockPurchases(state, [], () => "x")).toBe(state);
   });
   it("gli scenari di prova sono salvataggi validi", () => {
-    for (const sc of scenarios) {
-      const data = sc.build();
-      expect(parseState(JSON.stringify(data)), sc.id).toEqual(data);
-    }
-    for (const sc of trialScenarios) {
-      const data = sc.build();
-      expect(parseState(JSON.stringify(data)), sc.id).toEqual(data);
+    for (const build of [buildC6UsabilityScenario, buildUsabilityScenario]) {
+      const data = build();
+      expect(parseState(JSON.stringify(data))).toEqual(data);
     }
   });
   it("lo scenario C6 ha zucchine prioritarie in pezzi, cene di oggi/domani libere e un pasto con ingrediente mancante", () => {
@@ -478,12 +475,12 @@ describe("Dalla spesa alla dispensa", () => {
       if (key) expect(matching(f, key), f.name).toBe(true);
     }
     // Cena di oggi e di domani libere
-    expect(
-      c6.week.some((m) => m.date === isoDay(0) && m.slot === "Cena"),
-    ).toBe(false);
-    expect(
-      c6.week.some((m) => m.date === isoDay(1) && m.slot === "Cena"),
-    ).toBe(false);
+    expect(c6.week.some((m) => m.date === isoDay(0) && m.slot === "Cena")).toBe(
+      false,
+    );
+    expect(c6.week.some((m) => m.date === isoDay(1) && m.slot === "Cena")).toBe(
+      false,
+    );
     // Frittata di zucchine per 1 persona è fattibile entro 20 minuti
     expect(recipes.frittata.time).toBeLessThanOrEqual(20);
     expect(available(c6.foods, "frittata", 1)).toBe(true);
@@ -498,25 +495,25 @@ describe("Dalla spesa alla dispensa", () => {
 describe("Icone degli alimenti", () => {
   it("alimenti diversi hanno icone di categoria proprie", () => {
     const cases: [string, string][] = [
-      ["Olio extravergine di oliva", "oil.svg"],
-      ["Manzo macinato", "minced-meat.svg"],
-      ["Miele", "honey.svg"],
-      ["Crème fraîche", "cream.svg"],
-      ["Basilico", "herbs.svg"],
-      ["Aceto di vino bianco", "wine.svg"],
-      ["Brodo di pollo", "broth.svg"],
-      ["Patate a pasta gialla", "potato.svg"],
-      ["Melanzane", "eggplant.svg"],
-      ["Uova", "104a0.svg"],
-      ["Pomodori rossi", "dd50e.svg"],
-      ["Pomodori pelati", "sauce.svg"],
-      ["Peperoncino secco", "chili.svg"],
-      ["Pepe nero", "spices.svg"],
-      ["Guanciale", "cured-meat.svg"],
-      ["Cous cous", "6bf46.svg"],
+      ["Olio extravergine di oliva", "oil.webp"],
+      ["Manzo macinato", "minced-meat.webp"],
+      ["Miele", "honey.webp"],
+      ["Crème fraîche", "cream.webp"],
+      ["Basilico", "herbs.webp"],
+      ["Aceto di vino bianco", "vinegar.webp"],
+      ["Brodo di pollo", "broth.webp"],
+      ["Patate a pasta gialla", "potato.webp"],
+      ["Melanzane", "eggplant.webp"],
+      ["Uova", "eggs.webp"],
+      ["Pomodori rossi", "tomato.webp"],
+      ["Pomodori pelati", "peeled.webp"],
+      ["Peperoncino secco", "chili-dry.webp"],
+      ["Pepe nero", "spices.webp"],
+      ["Guanciale", "cured-meat.webp"],
+      ["Cous cous", "couscous.webp"],
     ];
     for (const [name, file] of cases) expect(artFor(name), name).toBe(file);
-    expect(artFor("Qualcosa di nuovo")).toBe("generic-food.svg");
+    expect(artFor("Qualcosa di nuovo")).toBe("basket.webp");
   });
 });
 
@@ -530,12 +527,12 @@ describe("Quantità digitate dal telefono e icone dei piatti", () => {
       expect(parseQuantity(bad), bad).toBeNull();
   });
   it("ogni preparazione ha un'illustrazione coerente", () => {
-    expect(dishArt("Caprese")).toBe("dish-salad.svg");
-    expect(dishArt("Insalata di riso e tonno")).toBe("dish-bowl.svg");
-    expect(dishArt("Spaghetti alla carbonara")).toBe("dish-pasta-white.svg");
-    expect(dishArt("Pasta e ceci")).toBe("dish-soup.svg");
-    expect(dishArt("Lasagne alla bolognese")).toBe("dish-baked.svg");
-    expect(dishArt("Risotto alla milanese")).toBe("dish-risotto.svg");
+    expect(dishArt("Caprese")).toBe("caprese.webp");
+    expect(dishArt("Insalata di riso e tonno")).toBe("insalata-riso.webp");
+    expect(dishArt("Spaghetti alla carbonara")).toBe("carbonara.webp");
+    expect(dishArt("Pasta e ceci")).toBe("pasta-ceci.webp");
+    expect(dishArt("Lasagne alla bolognese")).toBe("lasagne.webp");
+    expect(dishArt("Risotto alla milanese")).toBe("milanese.webp");
     const titles = Object.values(recipes).map((r) => r.title);
     expect(new Set(titles.map(dishArt)).size).toBeGreaterThanOrEqual(6);
   });

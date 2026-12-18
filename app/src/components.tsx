@@ -38,9 +38,11 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
-    ref.current
-      ?.querySelector<HTMLInputElement>("input:not([type=checkbox])")
-      ?.focus();
+    if (!ref.current?.querySelector(".catalog-list,.catalog-plan")) {
+      ref.current
+        ?.querySelector<HTMLInputElement>("input:not([type=checkbox])")
+        ?.focus();
+    }
   }, []);
   return (
     <dialog

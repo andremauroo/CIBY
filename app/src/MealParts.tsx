@@ -1,4 +1,6 @@
+import { asset } from "./components";
 import {
+  artFor,
   formatAmount,
   mealInfo,
   mealNeeds,
@@ -34,6 +36,11 @@ export function MealNeedsList({
             return (
               <li key={i} className={ok ? "ok" : "missing"}>
                 <span aria-hidden="true">{ok ? "✓" : "!"}</span>
+                <img
+                  className="pantry-mini"
+                  alt=""
+                  src={asset(artFor(l.name))}
+                />
                 {l.name}: {formatAmount(l.amount!, l.unit!)}
                 <small>
                   {ok
@@ -55,6 +62,11 @@ export function MealNeedsList({
           <ul>
             {open.map((l, i) => (
               <li key={i}>
+                <img
+                  className="pantry-mini"
+                  alt=""
+                  src={asset(artFor(l.name))}
+                />
                 <strong>{l.name}</strong> · {l.measure}
                 <small> · {l.reason}</small>
               </li>
@@ -220,12 +232,14 @@ export function RecipeFacts({
           Usa {uses.toLowerCase()}
         </Item>
       )}
-      <Item className={missing.length ? "fact-missing" : "fact-ok"}>
-        <span aria-hidden="true">{missing.length ? "!" : "✓"}</span>
-        {missing.length
-          ? `Manca: ${missing.join(", ").toLowerCase()}`
-          : "Tutto in dispensa"}
-      </Item>
+      {(!!missing.length || !toConfirm) && (
+        <Item className={missing.length ? "fact-missing" : "fact-ok"}>
+          <span aria-hidden="true">{missing.length ? "!" : "✓"}</span>
+          {missing.length
+            ? `Manca: ${missing.join(", ").toLowerCase()}`
+            : "Tutto in dispensa"}
+        </Item>
+      )}
       {toConfirm > 0 && (
         <Item className="fact-confirm">
           <span aria-hidden="true">?</span>

@@ -3,7 +3,7 @@
   "short_name": "CIBY",
   "lang": "it",
   "description": "Scegli cosa preparare con quello che hai.",
-  "theme_color": "#17325F",
+  "theme_color": "#153569",
   "background_color": "#FFFFFF",
   "display": "standalone",
   "start_url": "./",

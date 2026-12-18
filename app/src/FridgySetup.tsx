@@ -305,7 +305,7 @@ export default function FridgySetup({
             className="text-button"
             onClick={() => onSave(null)}
           >
-            Rimuovi la chiave e torna alla demo
+            Rimuovi la chiave e torna alla modalità locale
           </button>
         )}
       </form>

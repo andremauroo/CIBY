@@ -1,3 +1,4 @@
+import { editTag, type EditAction } from "./commands";
 import {
   compareOptions,
   dayLabel,
@@ -349,6 +350,7 @@ export async function askFridgy(
 }
 
 export type FridgyAction =
+  | EditAction
   | { type: "ricetta"; id: RecipeRef; servings: number }
   | { type: "spesa"; name: string }
   | {
@@ -371,7 +373,7 @@ export function parseReply(raw: string, today = new Date()) {
     .replace(/\[\[([^\]]{1,120})\]\]/g, (_, body: string) => {
       const [type, ...rest] = body.split(":").map((part) => part.trim());
       const servings = (value?: string) => (Number(value) === 1 ? 1 : 2);
-      let action: FridgyAction | null = null;
+      let action: FridgyAction | null = editTag(type, rest, today);
       const ref = refFromTag(rest[0]);
       if (type === "ricetta" && ref)
         action = {
@@ -426,7 +428,7 @@ export function userContext(state: State, today = new Date()) {
     ...(foods.length
       ? foods.map((f) => {
           const days = daysUntil(f.expires, today);
-          return `- ${f.name}: ${f.quantity} ${f.unit}, in ${f.place.toLowerCase()}${
+          return `- ${f.name}: ${formatAmount(f.quantity, f.unit)}, in ${f.place.toLowerCase()}${
             f.priority ? ", segnato «da usare per primi»" : ""
           }${
             days === null
@@ -564,6 +566,11 @@ Tu non modifichi mai dispensa, pasti o spesa. Puoi però aggiungere in fondo all
 [[ricetta:ID:PORZIONI]] per aprire una ricetta (PORZIONI 1 o 2)
 [[settimana:ID:GIORNO:Pranzo|Cena:PORZIONI]] per metterla in programma (GIORNO da 0 = oggi a 6)
 [[spesa:Nome alimento]] per aggiungere un alimento alla lista della spesa
+[[dispensa:Nome:QUANTITÀ:UNITÀ:POSIZIONE]] per aggiungere una scorta. Quantità numerica, unità pezzi, confezioni, g, kg, ml oppure l. Posizione Frigo oppure Dispensa.
+[[togli-dispensa:Nome:QUANTITÀ:UNITÀ]] per ridurre una scorta oppure [[togli-dispensa:Nome]] solo per rimuoverla interamente
+[[togli-spesa:Nome]] per togliere dalla lista della spesa
+[[togli-pasto:GIORNO:Pranzo|Cena]] per rimuovere un pasto dal calendario senza cambiare scorte
+Per modificare usa il nome esatto della voce esistente. Proponi rimozioni solo su richiesta esplicita, chiedi chiarimenti se manca un dato.
 ID può essere una preparazione del ricettario CIBY (per esempio frittata) oppure una ricetta del ricettario italiano (per esempio it-carbonara). Per le ricette italiane di' che alcune quantità vanno confermate dalla persona. Usa solo gli ID elencati. Non scrivere mai questi codici dentro le frasi e non nominarli: scrivi il testo come se i pulsanti comparissero da soli. Non dire di aver salvato o modificato qualcosa.
 
 DATI DELLA PERSONA (aggiornati a questo messaggio)

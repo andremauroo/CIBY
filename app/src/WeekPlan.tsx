@@ -320,7 +320,6 @@ export default function WeekPlan({
             )}
             {onGoShopping && (
               <button className="week-to-shopping" onClick={onGoShopping}>
-                <span aria-hidden="true">🛒</span>
                 <span>
                   <strong>Vai alla spesa</strong>
                   <small>
