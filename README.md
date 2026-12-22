@@ -43,6 +43,7 @@ Aprire l'indirizzo mostrato da Vite nel terminale. Per configurazione, prove su 
 | [C2 — Raffinamento e focus](consegne/C2/README.md) | Bisogni, personas, scenari e scelta della soluzione | [Presentazione PDF](consegne/C2/presentazione/CIBY-C2.pdf) · [FigJam](https://www.figma.com/board/Aa9cVd9wI6ifqZyzO30I9m/Compito-2) |
 | [C3 — Task, storyboard e primi prototipi](consegne/C3/README.md) | Analisi dei task, flussi e confronto delle modalità di interazione | [Presentazione PDF](consegne/C3/presentazione/CIBY-C3.pdf) · [Storyboard](consegne/C3/storyboard/CIBY-C3-storyboard-A4.pdf) · [Prototipi touch e voce](consegne/C3/prototipi/README.md) |
 | [C4 — Raffinamento del prototipo](consegne/C4/README.md) | Prototipo touch mid-fidelity e preparazione della valutazione | [Scelte progettuali](https://andremauroo.github.io/CIBY/consegne/C4/sintesi-progettazione.html) · [Guida per la valutazione](https://andremauroo.github.io/CIBY/consegne/C4/guida-valutazione-euristica.html) |
+| [C5 — Valutazione euristica](consegne/C5/README.md) | Valutazione di GoodMobility del gruppo Bug Busters | [Report di gruppo in PDF](consegne/C5/C5_MAGGICAL_GoodMobility.pdf) |
 
 ## Struttura del repository
 
