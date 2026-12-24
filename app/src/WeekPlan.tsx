@@ -387,8 +387,8 @@ export default function WeekPlan({
       )}
       <p className="footnote">
         Pianificare non modifica le scorte: cambiano solo quando confermi di
-        aver cucinato. Sono considerati gli alimenti che il ricettario
-        dimostrativo riconosce.
+        aver cucinato. Sono considerati gli alimenti con quantità calcolabili
+        dal ricettario.
       </p>
     </section>
   );

@@ -1,4 +1,4 @@
-import { catalogMeals, normalizeIngredient, ingredientLabel } from "./catalog";
+import { normalizeIngredient, ingredientLabel } from "./catalog";
 import {
   artFor,
   convert,
@@ -7,14 +7,27 @@ import {
   mealInfo,
   occasionLabel,
   parseQuantity,
-  purchaseDefaults,
-  recipes,
   type Food,
   type State,
-  type RecipeId,
   type RecipeRef,
   type MealSlot,
 } from "./domain";
+import {
+  defaultPlace,
+  dishAsFood,
+  dishOf,
+  findRecipe,
+  isGroup,
+  numberWords,
+  readFood,
+  recipeRows,
+  shoppingPlan,
+  splitFoods,
+  toNumber,
+  toPantryRow,
+  type PantryRow,
+  type ShoppingRow,
+} from "./ingredientLists";
 import { shoppingId, shoppingKey, addShoppingIngredients } from "./shopping";
 import type { FridgyAction } from "./fridgy";
 
@@ -22,6 +35,21 @@ type Measure = Pick<Food, "quantity" | "unit">;
 export type EditAction =
   | ({ type: "dispensa"; name: string; place: Food["place"] } & Measure)
   | { type: "togli-dispensa"; name: string; amount?: Measure }
+  | {
+      type: "spesa-lista";
+      /** Set for a recipe: what the pantry already covers is left out. */
+      title?: string;
+      servings?: number;
+      /** The person also wants what the pantry already covers. */
+      all?: boolean;
+      items: ShoppingRow[];
+    }
+  | {
+      type: "dispensa-lista";
+      title?: string;
+      servings?: number;
+      items: PantryRow[];
+    }
   | { type: "togli-spesa"; name: string }
   | { type: "togli-pasto"; date: string; slot: MealSlot };
 const units: Record<string, Food["unit"]> = {
@@ -80,21 +108,53 @@ const clean = (s: string) =>
 const matches = (x: string, y: string) =>
   clean(x) === clean(y) ||
   ingredientLabel(clean(x)) === ingredientLabel(clean(y));
-const refs: RecipeRef[] = [
-  ...(Object.keys(recipes) as RecipeId[]),
-  ...catalogMeals.map((m) => `catalog:${m.id}` as const),
-];
+/** Every ingredient of a known recipe, for the list or for the pantry. */
+export function recipeAction(
+  ref: RecipeRef,
+  servings: number,
+  target: "spesa" | "dispensa",
+): EditAction {
+  const items = recipeRows(ref, servings);
+  const { title } = mealInfo(ref);
+  return target === "spesa"
+    ? { type: "spesa-lista", title, servings, items }
+    : {
+        type: "dispensa-lista",
+        title,
+        servings,
+        items: items.map(toPantryRow),
+      };
+}
+const verbs =
+  /^(aggiung\w*|mett\w*|inser\w*|programma\w*|pianifica\w*|rimuov\w*|togli\w*|elimina\w*|cancella\w*)\s+(.+)$/;
 export function localCommand(
   input: string,
 ): { text: string; actions: FridgyAction[] } | null {
   const s = normalizeIngredient(input)
     .replace(/[.!?]+$/, "")
-    .replace(/^(?:puoi |per favore )/, "");
-  const command = s.match(
-    /^(aggiungi|metti|inserisci|programma|pianifica|rimuovi|togli|elimina|cancella)\s+(.+)$/,
-  );
+    .replace(/,? (?:per favore|grazie)$/, "")
+    .replace(
+      /^(?:(?:ciao|ehi|fridgy|puoi|potresti|per favore|mi|vorrei|voglio)[, ]+)+/,
+      "",
+    );
+  const command = s.match(verbs);
   if (!command) return null;
-  const remove = /^(rimuovi|togli|elimina|cancella)$/.test(command[1]);
+  const remove = /^(rimuov|togli|elimina|cancella)/.test(command[1]);
+  // Matching ignores accents; names keep them as the person wrote them.
+  const accents = new Map(
+    input
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .map((w) => [normalizeIngredient(w), w] as const),
+  );
+  const restore = (name: string) =>
+    name.replace(/[a-zA-Z]+/g, (w) => {
+      const original = accents.get(w.toLowerCase());
+      if (!original) return w;
+      return /^[A-Z]/.test(w)
+        ? original.charAt(0).toUpperCase() + original.slice(1)
+        : original;
+    });
   const ask = (text: string) => ({ text, actions: [] });
   const propose = (action: FridgyAction) => ({
     text: "Confermi questa modifica?",
@@ -102,8 +162,40 @@ export function localCommand(
   });
   const body = command[2];
   const target = body.match(
-    /\b(?:(?:nella|dalla|alla|in|dal|nel|al|da|sulla) )?(lista della spesa|lista spesa|spesa|dispensa|frigo|lista)\b/,
+    /\b(?:(?:nella|dalla|alla|in|dal|nel|al|da|sulla) )?(?:(?:mia|nostra) )?(lista della spesa|lista spesa|spesa|dispensa|frigorifero|frigo|lista)\b/,
   );
+  const rest = (target ? body.replace(target[0], "") : body)
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!remove && /^(aggiung|mett|inser)/.test(command[1])) {
+    const count = rest.match(
+      new RegExp(
+        `\\s+per (\\d+|${numberWords})(?: (?:persone?|porzion[ei]))?$`,
+      ),
+    );
+    const servings = Math.min(
+      12,
+      Math.max(1, Math.round((count && toNumber(count[1])) || 2)),
+    );
+    const text = count ? rest.slice(0, count.index) : rest;
+    const dish = dishOf(text);
+    const ref = dish ? findRecipe(dish) : target ? dishAsFood(text) : null;
+    if (ref)
+      return {
+        text: "Ecco gli ingredienti. Controlla e conferma.",
+        actions: [
+          recipeAction(
+            ref,
+            servings,
+            target && !/spesa|lista/.test(target[1]) ? "dispensa" : "spesa",
+          ),
+        ],
+      };
+    if (dish && target)
+      return ask(
+        `Non ho «${restore(dish)}» nel ricettario e senza AI non conosco i suoi ingredienti. Scrivimeli separati da virgole, ad esempio «Aggiungi farina, uova e latte alla spesa».`,
+      );
+  }
   if (!target) {
     const slot = /\b(pranzo)\b/.test(body)
       ? "Pranzo"
@@ -135,7 +227,7 @@ export function localCommand(
       return !title || title === "pasto"
         ? propose({ type: "togli-pasto", date, slot })
         : null;
-    const id = refs.find((r) => clean(mealInfo(r).title) === title);
+    const id = findRecipe(title);
     return id
       ? propose({
           type: "settimana",
@@ -148,52 +240,156 @@ export function localCommand(
           "Usa il nome del piatto come appare nel ricettario, ad esempio «Programma la caprese domani a pranzo».",
         );
   }
-  const item = clean(body.replace(target[0], "").trim());
-  if (!item || item.length > 80) return ask("Quale alimento vuoi modificare?");
-  if (/ e |,\s/.test(item))
+  const parts = splitFoods(rest);
+  if (!parts.length) return ask("Quale alimento vuoi modificare?");
+  if (parts.some(isGroup))
     return ask(
-      "Scrivimi un alimento alla volta, indicando anche la quantità per la dispensa.",
+      "Dimmi i singoli alimenti separati da virgole, oppure «gli ingredienti per» seguito dal nome di una ricetta.",
     );
-  if (target[1].includes("spesa") || target[1] === "lista") {
-    const name = item.charAt(0).toUpperCase() + item.slice(1);
-    return propose({ type: remove ? "togli-spesa" : "spesa", name });
-  }
-  const parts = item.match(
-    /^(\d+(?:[.,]\d+)?|una\b|un\b|due\b|tre\b)\s*(?:(kg|g|ml|l|litri|litro|grammi|pezzi|pezzo|confezioni|confezione)\s+)?(?:di )?(.+)$/,
-  );
-  if (!parts)
-    return remove
-      ? propose({ type: "togli-dispensa", name: item })
-      : ask(
-          "Quanto ne aggiungo? Scrivi ad esempio «Aggiungi 250 g di riso in dispensa».",
-        );
-  const [, raw, u, foodName] = parts;
-  const name = foodName.charAt(0).toUpperCase() + foodName.slice(1);
-  const quantity = parseQuantity(
-    ({ un: "1", una: "1", due: "2", tre: "3" } as Record<string, string>)[
-      raw
-    ] || raw,
-  );
-  if (!quantity || !name || /^\d/.test(name))
+  const foods = parts.map(readFood);
+  if (foods.some((f) => !f || f.name.length > 80))
     return ask("Indica una quantità positiva e un alimento.");
-  const unit = units[u] || "pezzi";
+  const named = foods.map((f) => ({ ...f!, name: restore(f!.name) }));
+  const confirm = (actions: FridgyAction[]) => ({
+    text:
+      actions.length > 1
+        ? "Confermi queste modifiche?"
+        : "Confermi questa modifica?",
+    actions,
+  });
+  if (/spesa|lista/.test(target[1])) {
+    if (remove)
+      return confirm(named.map(({ name }) => ({ type: "togli-spesa", name })));
+    if (named.length === 1 && !named[0].quantity)
+      return propose({ type: "spesa", name: named[0].name });
+    return propose({
+      type: "spesa-lista",
+      items: named.map(({ name, quantity, unit }) => ({
+        name,
+        measure: quantity ? formatAmount(quantity, unit) : "",
+      })),
+    });
+  }
+  if (remove)
+    return confirm(
+      named.map(({ name, quantity, unit }) => ({
+        type: "togli-dispensa",
+        name,
+        ...(quantity ? { amount: { quantity, unit } } : {}),
+      })),
+    );
+  const unknown = named.filter((f) => !f.quantity).map((f) => f.name);
+  if (unknown.length)
+    return ask(
+      `Quanto ne aggiungo? Manca la quantità di: ${unknown.join(", ")}. Scrivi ad esempio «Aggiungi 250 g di riso e 2 mele in dispensa».`,
+    );
+  const items: PantryRow[] = named.map(({ name, quantity, unit }) => ({
+    name,
+    quantity: quantity!,
+    unit,
+    place: target[1].startsWith("frigo") ? "Frigo" : defaultPlace(name),
+  }));
   return propose(
-    remove
-      ? { type: "togli-dispensa", name, amount: { quantity, unit } }
-      : {
-          type: "dispensa",
-          name,
-          quantity,
-          unit,
-          place: target[1] === "frigo" ? "Frigo" : purchaseDefaults(name).place,
-        },
+    items.length === 1
+      ? { type: "dispensa", ...items[0] }
+      : { type: "dispensa-lista", items },
   );
 }
 
+const people = (n = 2) => (n === 1 ? "1 persona" : `${n} persone`);
+/** Shown above the button, so the person knows exactly what is added. */
+export type EditDetails = {
+  title?: string;
+  rows: { name: string; detail: string }[];
+  notes: string[];
+  /** Some ingredients were left out because the pantry covers them. */
+  skipped?: boolean;
+};
 export function previewEdit(
   state: State,
   a: EditAction | { type: "spesa"; name: string },
-): { label: string; apply?: () => State } {
+): { label: string; apply?: () => State; details?: EditDetails } {
+  if (a.type === "spesa-lista") {
+    const source = a.title ?? "Suggerito da Fridgy";
+    const { add, have, listed, again } = shoppingPlan(
+      state,
+      a.items,
+      !!a.title && !a.all,
+      source,
+    );
+    const names = (rows: ShoppingRow[]) => rows.map((r) => r.name).join(", ");
+    const details: EditDetails = {
+      title: a.title && `${a.title} · ${people(a.servings)}`,
+      rows: add.map((r) => ({
+        name: r.name,
+        detail: again.includes(r) ? `+ ${r.measure}` : r.measure,
+      })),
+      skipped: have.length > 0,
+      notes: [
+        ...(have.length ? [`Hai già in dispensa: ${names(have)}`] : []),
+        ...(again.length
+          ? [`Già nella lista, si aggiunge la dose: ${names(again)}`]
+          : []),
+        ...(listed.length ? [`Già nella lista: ${names(listed)}`] : []),
+      ],
+    };
+    if (!add.length)
+      return {
+        label: a.title ? "Non manca nulla da aggiungere" : "Già nella lista",
+        details,
+      };
+    return {
+      label:
+        add.length === 1
+          ? `Aggiungi ${add[0].name} alla spesa`
+          : `Aggiungi ${add.length} ${a.title ? "ingredienti" : "alimenti"} alla spesa`,
+      details,
+      apply: () => {
+        const wanted = new Set(add.map((r) => shoppingKey(r.name)));
+        return {
+          ...state,
+          shopping: addShoppingIngredients(
+            // Bought earlier and needed again: back among the things to buy.
+            state.shopping.map((i) =>
+              wanted.has(shoppingKey(i.name)) ? { ...i, checked: false } : i,
+            ),
+            add,
+            a.title
+              ? { id: `fridgy:${a.title}`, title: a.title }
+              : { id: "fridgy", title: source },
+          ),
+        };
+      },
+    };
+  }
+  if (a.type === "dispensa-lista") {
+    const guessed = a.items.filter((r) => r.guessed).map((r) => r.name);
+    return {
+      label: `Aggiungi ${a.items.length} ${a.title ? "ingredienti" : "alimenti"} in dispensa`,
+      details: {
+        title: a.title && `${a.title} · ${people(a.servings)}`,
+        rows: a.items.map((r) => ({
+          name: r.name,
+          detail: `${formatAmount(r.quantity, r.unit)} · ${r.place}`,
+        })),
+        notes: guessed.length
+          ? [`Quantità da verificare: ${guessed.join(", ")}`]
+          : [],
+      },
+      apply: () =>
+        a.items.reduce(
+          (next, { name, quantity, unit, place }) =>
+            previewEdit(next, {
+              type: "dispensa",
+              name,
+              quantity,
+              unit,
+              place,
+            }).apply?.() ?? next,
+          state,
+        ),
+    };
+  }
   if (a.type === "dispensa") {
     const label = `Aggiungi ${a.name} · ${formatAmount(a.quantity, a.unit)} · ${a.place}`;
     const existing = state.foods.filter(
@@ -201,7 +397,7 @@ export function previewEdit(
         f.quantity > 0 &&
         matches(f.name, a.name) &&
         f.place === a.place &&
-        f.unit === a.unit &&
+        convert(a.quantity, a.unit, f.unit) !== null &&
         !f.expires,
     );
     return {
@@ -215,7 +411,10 @@ export function previewEdit(
                   ? {
                       ...f,
                       quantity:
-                        Math.round((f.quantity + a.quantity) * 1000) / 1000,
+                        Math.round(
+                          (f.quantity + convert(a.quantity, a.unit, f.unit)!) *
+                            1000,
+                        ) / 1000,
                     }
                   : f,
               )

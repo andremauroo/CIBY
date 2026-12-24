@@ -1,0 +1,63 @@
+name: Pubblica sito e app CIBY su GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configura Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installa dipendenze e compila la webapp
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepara la cartella pubblicata
+        run: |
+          rm -rf _site
+          mkdir -p _site/app/public
+          cp index.html .nojekyll _site/
+          cp -R site design consegne _site/
+          cp -R app/dist/. _site/app/
+          cp app/public/icon.svg _site/app/public/icon.svg
+
+      - name: Configura GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Carica artefatto Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pubblica su GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

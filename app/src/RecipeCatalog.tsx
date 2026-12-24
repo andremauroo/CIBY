@@ -427,7 +427,7 @@ export default function RecipeCatalog({
               <p>
                 {filter === "Preferite" && !favoriteIds.length
                   ? "Apri una ricetta e tocca Salva ricetta per ritrovarla qui."
-                  : "Prova un altro ingrediente o cambia filtro. Il ricettario contiene ancora poche ricette."}
+                  : "Prova un altro ingrediente o cambia filtro per vedere altre ricette."}
               </p>
               <div className="compare-relax">
                 {maxTime < 30 && onMaxTimeChange && (

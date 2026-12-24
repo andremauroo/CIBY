@@ -1040,7 +1040,7 @@ export function artFor(name: string) {
     [/broccol/, "broccoli.webp"],
     [/cavol|verza|kale|cabbage/, "cabbage.webp"],
     [/fungh|fungo|porcin|champignon|mushroom/, "mushroom.webp"],
-    [/limon|aranc|lime|lemon|orange|scorza/, "lemon.webp"],
+    [/limon|aranc|\blimes?\b|lemon|orange|scorza/, "lemon.webp"],
     [/oliv/, "olives.webp"],
     [/pisell|peas/, "peas.webp"],
     [/\bzucca\b|pumpkin/, "pumpkin.webp"],

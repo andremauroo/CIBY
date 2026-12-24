@@ -315,7 +315,7 @@ export default function CompareMeals({
         </Button>
       )}
       <p className="footnote">
-        Ricettario dimostrativo con quantità calcolabili. Olio e sale da
+        Preparazioni con quantità calcolate sulle tue scorte. Olio e sale da
         verificare.
       </p>
     </Modal>

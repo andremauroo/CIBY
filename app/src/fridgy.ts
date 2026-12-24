@@ -1,4 +1,5 @@
-import { editTag, type EditAction } from "./commands";
+import { editTag, recipeAction, type EditAction } from "./commands";
+import { findRecipe, isGroup, toPantryRow } from "./ingredientLists";
 import {
   compareOptions,
   dayLabel,
@@ -330,6 +331,32 @@ export async function testFridgyModel(settings: FridgySettings) {
 }
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
+/**
+ * Models lose the list format among the other rules: repeat it right after a
+ * message about ingredients, already set for the list or for the pantry.
+ */
+export function ingredientHint(
+  text: string,
+): { role: string; content: string }[] {
+  if (
+    !/ingredient|aliment|occorrente|compra|spesa|lista|dispensa|frigo|serv[eo]|manca/i.test(
+      text,
+    )
+  )
+    return [];
+  const stored = /comprat|gi[àa] pres|dispensa|\bfrigo/i.test(text);
+  const tag = stored ? "dispensa-ricetta" : "spesa-ricetta";
+  return [
+    {
+      role: "system",
+      content: `Se l'ultimo messaggio riguarda gli ingredienti di un piatto, rispondi con una sola frase breve seguita da un solo codice, senza fare domande e senza altri codici: [[${tag}:TITOLO:PORZIONI|Ingrediente=misura|Ingrediente=misura]]. Scrivi tutti gli ingredienti abituali del piatto con dosi tipiche (2 porzioni se non indicate), anche quelli già presenti: ci pensa l'app a escluderli. ${
+        stored
+          ? "Nella frase invita a verificare le quantità e poi a confermare. "
+          : ""
+      }È una proposta non ancora applicata: inizia la frase con «Ti propongo». Se invece riguarda altro, ignora questa nota.`,
+    },
+  ];
+}
 export async function askFridgy(
   settings: FridgySettings,
   state: State,
@@ -341,6 +368,7 @@ export async function askFridgy(
     messages: [
       { role: "system", content: systemPrompt(state) },
       ...history.slice(-12),
+      ...ingredientHint(history.at(-1)?.content ?? ""),
     ],
   });
   const content = data?.choices?.[0]?.message?.content;
@@ -370,7 +398,7 @@ export function parseReply(raw: string, today = new Date()) {
   const actions: FridgyAction[] = [];
   const seen = new Set<string>();
   const text = raw
-    .replace(/\[\[([^\]]{1,120})\]\]/g, (_, body: string) => {
+    .replace(/\[\[([^\]]{1,2000})\]\]/g, (_, body: string) => {
       const [type, ...rest] = body.split(":").map((part) => part.trim());
       const servings = (value?: string) => (Number(value) === 1 ? 1 : 2);
       let action: FridgyAction | null = editTag(type, rest, today);
@@ -381,9 +409,13 @@ export function parseReply(raw: string, today = new Date()) {
           id: ref,
           servings: servings(rest[1]),
         };
-      else if (type === "spesa" && rest.join(":").trim())
-        action = { type, name: rest.join(":").trim().slice(0, 80) };
-      else if (
+      else if (type === "spesa-ricetta" || type === "dispensa-ricetta")
+        action = recipeListTag(body);
+      else if (type === "spesa" && rest.join(":").trim()) {
+        const name = rest.join(":").trim().slice(0, 80);
+        // "Ingredienti per la carbonara" is not a food to buy.
+        if (!isGroup(name)) action = { type, name };
+      } else if (
         type === "settimana" &&
         ref &&
         /^[0-6]$/.test(rest[1] || "") &&
@@ -397,7 +429,7 @@ export function parseReply(raw: string, today = new Date()) {
           servings: servings(rest[3]),
         };
       const key = JSON.stringify(action);
-      if (action && !seen.has(key) && actions.length < 6) {
+      if (action && !seen.has(key) && actions.length < 30) {
         seen.add(key);
         actions.push(action);
       }
@@ -407,7 +439,90 @@ export function parseReply(raw: string, today = new Date()) {
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { text: text || "Ecco cosa ti propongo.", actions };
+  // Nothing is applied before the tap, whatever the model claims.
+  const claimed =
+    actions.some((a) => a.type !== "ricetta") &&
+    /\b(?:ho|abbiamo) (?:già |appena )?(?:aggiunt|registrat|inserit|mess|salvat|programmat|rimoss|tolt)/i.test(
+      text,
+    );
+  return {
+    text: claimed
+      ? "Ecco la mia proposta: controlla le quantità e conferma."
+      : text || "Ecco cosa ti propongo.",
+    actions: groupFoods(actions).slice(0, 6),
+  };
+}
+
+/**
+ * [[spesa-ricetta:Titolo:Porzioni|Nome=misura|…]] for any dish the model
+ * knows, or [[spesa-ricetta:ID:Porzioni]] for one in the recipe book.
+ */
+function recipeListTag(body: string): FridgyAction | null {
+  const [head, ...parts] = body.split("|").map((p) => p.trim());
+  const [kind, title = "", count] = head.split(":").map((p) => p.trim());
+  const asked = Math.round(Number(count));
+  const servings = asked >= 1 && asked <= 12 ? asked : 2;
+  const items = parts
+    .slice(0, 30)
+    .map((part) => {
+      const [name, ...measure] = part.split("=");
+      return {
+        name: name.trim(),
+        measure: measure
+          .join("=")
+          .trim()
+          .replace(/^(?:quanto\s+basta|q\.? ?b\.?)$/i, "q.b."),
+      };
+    })
+    .filter((i) => i.name && i.name.length <= 80 && !isGroup(i.name));
+  const ref = refFromTag(title) ?? (items.length ? null : findRecipe(title));
+  if (ref)
+    return recipeAction(
+      ref,
+      servings,
+      kind === "dispensa-ricetta" ? "dispensa" : "spesa",
+    );
+  if (!title || title.length > 80 || !items.length) return null;
+  const dish = title.charAt(0).toUpperCase() + title.slice(1);
+  return kind === "dispensa-ricetta"
+    ? {
+        type: "dispensa-lista",
+        title: dish,
+        servings,
+        items: items.map(toPantryRow),
+      }
+    : { type: "spesa-lista", title: dish, servings, items };
+}
+/** Several single foods become one list, confirmed with one tap. */
+function groupFoods(actions: FridgyAction[]): FridgyAction[] {
+  const toBuy = actions.filter((a) => a.type === "spesa");
+  const toStore = actions.filter((a) => a.type === "dispensa");
+  return actions.flatMap((a): FridgyAction[] => {
+    if (a.type === "spesa" && toBuy.length > 1)
+      return a === toBuy[0]
+        ? [
+            {
+              type: "spesa-lista",
+              items: toBuy.map(({ name }) => ({ name, measure: "" })),
+            },
+          ]
+        : [];
+    if (a.type === "dispensa" && toStore.length > 1)
+      return a === toStore[0]
+        ? [
+            {
+              type: "dispensa-lista",
+              items: toStore.map(({ name, quantity, unit, place }) => ({
+                name,
+                quantity,
+                unit,
+                place,
+              })),
+            },
+          ]
+        : [];
+    return [a];
+  });
 }
 
 /** Tags carry plain ids: a computable recipe, or a catalog id like "it-carbonara". */
@@ -552,7 +667,7 @@ export function systemPrompt(state: State, today = new Date()) {
 
 COME RISPONDI
 - In italiano, con tono amichevole e concreto. Al massimo 90 parole, senza elenchi lunghi, senza Markdown e senza tabelle.
-- Parti sempre dai dati qui sotto: non inventare alimenti, quantità o pasti che non compaiono. Se un dato manca, chiedilo.
+- Parti sempre dai dati qui sotto: non inventare alimenti, quantità o pasti che non compaiono. Se un dato manca, chiedilo; per gli ingredienti di un piatto usa invece le dosi tipiche.
 - Dai priorità agli alimenti segnati «da usare per primi» o vicini alla data indicata, e alle scorte senza un pasto assegnato.
 - Spiega in breve perché una proposta è adatta (ingredienti presenti, tempo, impegno). Se la persona ha poco tempo o poca voglia, proponi la cosa più semplice.
 - Se cambia un programma (mangia fuori, manca un ingrediente), confronta due strade: adattare con un'altra preparazione oppure rinviare, dicendo cosa resta da usare e cosa servirebbe comprare.
@@ -565,12 +680,16 @@ PROPOSTE CHE LA PERSONA PUÒ CONFERMARE
 Tu non modifichi mai dispensa, pasti o spesa. Puoi però aggiungere in fondo alla risposta, ciascuna su una riga, fino a tre proposte che l'app trasforma in pulsanti:
 [[ricetta:ID:PORZIONI]] per aprire una ricetta (PORZIONI 1 o 2)
 [[settimana:ID:GIORNO:Pranzo|Cena:PORZIONI]] per metterla in programma (GIORNO da 0 = oggi a 6)
-[[spesa:Nome alimento]] per aggiungere un alimento alla lista della spesa
-[[dispensa:Nome:QUANTITÀ:UNITÀ:POSIZIONE]] per aggiungere una scorta. Quantità numerica, unità pezzi, confezioni, g, kg, ml oppure l. Posizione Frigo oppure Dispensa.
+[[spesa:Nome alimento]] per aggiungere un singolo alimento alla lista della spesa. Per più alimenti scrivi un codice per ciascuno: contano come una sola proposta.
+[[spesa-ricetta:ID:PORZIONI]] per aggiungere alla spesa tutti gli ingredienti di una ricetta elencata nei dati qui sotto
+[[spesa-ricetta:TITOLO:PORZIONI|Ingrediente=misura|Ingrediente=misura]] per qualsiasi altro piatto, anche assente dal ricettario: elenca tu TUTTI gli ingredienti, ciascuno con la dose per quelle porzioni. Esempio: [[spesa-ricetta:Pancake:2|Farina=150 g|Latte=200 ml|Uova=1|Zucchero=20 g|Lievito per dolci=8 g]]
+[[dispensa:Nome:QUANTITÀ:UNITÀ:POSIZIONE]] per aggiungere una scorta. Quantità numerica, unità pezzi, confezioni, g, kg, ml oppure l. Posizione Frigo oppure Dispensa. Per più alimenti scrivi un codice per ciascuno: contano come una sola proposta.
+[[dispensa-ricetta:ID:PORZIONI]] oppure [[dispensa-ricetta:TITOLO:PORZIONI|Ingrediente=misura|Ingrediente=misura]], come spesa-ricetta, per registrare in dispensa gli ingredienti comprati per un piatto
 [[togli-dispensa:Nome:QUANTITÀ:UNITÀ]] per ridurre una scorta oppure [[togli-dispensa:Nome]] solo per rimuoverla interamente
 [[togli-spesa:Nome]] per togliere dalla lista della spesa
 [[togli-pasto:GIORNO:Pranzo|Cena]] per rimuovere un pasto dal calendario senza cambiare scorte
-Per modificare usa il nome esatto della voce esistente. Proponi rimozioni solo su richiesta esplicita, chiedi chiarimenti se manca un dato.
+Quando la persona chiede gli ingredienti di un piatto, non scrivere mai una voce generica come «ingredienti per la carbonara»: usa spesa-ricetta. L'app mostra da sola l'elenco con le dosi e salta ciò che è già in dispensa, quindi elenca tutti gli ingredienti nel codice e non ripeterli nel testo. Vale anche se la persona chiede cosa le manca o cosa deve comprare per un piatto. Se dice di aver comprato gli ingredienti di un piatto, o chiede di metterli in dispensa, usa subito dispensa-ricetta senza farle elencare nulla e invitala a verificare le quantità. Se le porzioni non sono indicate usa 2. Per un piatto fuori dal ricettario di' che le dosi sono indicative.
+Per modificare usa il nome esatto della voce esistente. Proponi rimozioni solo su richiesta esplicita, chiedi chiarimenti se manca un dato (non per gli ingredienti di un piatto).
 ID può essere una preparazione del ricettario CIBY (per esempio frittata) oppure una ricetta del ricettario italiano (per esempio it-carbonara). Per le ricette italiane di' che alcune quantità vanno confermate dalla persona. Usa solo gli ID elencati. Non scrivere mai questi codici dentro le frasi e non nominarli: scrivi il testo come se i pulsanti comparissero da soli. Non dire di aver salvato o modificato qualcosa.
 
 DATI DELLA PERSONA (aggiornati a questo messaggio)

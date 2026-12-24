@@ -1,4 +1,4 @@
-import { localCommand, previewEdit } from "./commands";
+import { localCommand, previewEdit, type EditDetails } from "./commands";
 import { useTheme, type Theme } from "./theme";
 import ShoppingList from "./ShoppingList";
 import { addShoppingIngredients, type ShoppingItem } from "./shopping";
@@ -76,7 +76,7 @@ type Message = {
   /** Written by the language model (otherwise by the rule-based demo). */
   ai?: boolean;
   /** Proposals the person may confirm. Nothing is applied automatically. */
-  actions?: (FridgyAction & { receipt?: string })[];
+  actions?: (FridgyAction & { receipt?: string; saved?: EditDetails })[];
 };
 const aiGreeting =
   "Ciao! Vedo dispensa, pasti e lista della spesa. Dimmi cosa ti serve: un’idea per stasera, un cambio di programma, cosa usare per primo.";
@@ -575,7 +575,9 @@ export default function App() {
     } catch (error) {
       setAiFailure({ text, base });
       // Recover with the demo, and say so: the person is never left waiting.
-      const { response, offer } = ruleReply(text);
+      const { response, offer } = command
+        ? { response: command.text, offer: false }
+        : ruleReply(text);
       setMessages([
         ...history,
         {
@@ -593,7 +595,11 @@ export default function App() {
     }
   }
   const actionKey = (index: number, n: number) => `${index}-${n}`;
-  function proposal(action: FridgyAction) {
+  function proposal(action: FridgyAction): {
+    label: string;
+    available: boolean;
+    details?: EditDetails;
+  } {
     if (action.type === "ricetta")
       return {
         label: `Apri ${mealInfo(action.id).title} · ${action.servings === 1 ? "1 persona" : "2 persone"}`,
@@ -609,14 +615,18 @@ export default function App() {
       };
     }
     const edit = previewEdit(state, action);
-    return { label: edit.label, available: !!edit.apply };
+    return {
+      label: edit.label,
+      available: !!edit.apply,
+      details: edit.details,
+    };
   }
   function runAction(action: FridgyAction, key: string) {
     if (action.type === "ricetta") {
       openRecipe(action.id, action.servings);
       return;
     }
-    const { label, available } = proposal(action);
+    const { label, available, details } = proposal(action);
     if (!available) return;
     const done =
       action.type === "settimana"
@@ -626,7 +636,7 @@ export default function App() {
             "Modifica salvata.",
           );
     if (done) {
-      if (action.type === "dispensa") {
+      if (action.type.startsWith("dispensa")) {
         setQuery("");
         setFilter("Tutto");
       }
@@ -638,7 +648,9 @@ export default function App() {
             ? {
                 ...m,
                 actions: m.actions.map((a, n) =>
-                  actionKey(i, n) === key ? { ...a, receipt: label } : a,
+                  actionKey(i, n) === key
+                    ? { ...a, receipt: label, saved: details }
+                    : a,
                 ),
               }
             : m,
@@ -1228,7 +1240,10 @@ export default function App() {
                         {m.actions.map((action, n) => {
                           const done = doneActions.includes(actionKey(i, n));
                           const option = proposal(action);
-                          return (
+                          // Once applied, keep showing what was added.
+                          const details =
+                            (done && action.saved) || option.details;
+                          const button = (
                             <button
                               key={n}
                               disabled={done || !option.available || thinking}
@@ -1237,6 +1252,48 @@ export default function App() {
                               {done ? "Fatto · " : ""}
                               {(done && action.receipt) || option.label}
                             </button>
+                          );
+                          if (!details) return button;
+                          return (
+                            <div className="edit-details" key={n}>
+                              {details.title && (
+                                <strong>{details.title}</strong>
+                              )}
+                              {details.rows.length > 0 && (
+                                <ul>
+                                  {details.rows.map((row) => (
+                                    <li key={row.name}>
+                                      <img
+                                        src={asset(artFor(row.name))}
+                                        alt=""
+                                      />
+                                      <span>{row.name}</span>
+                                      <small>{row.detail}</small>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              {details.notes.map((note) => (
+                                <small key={note}>{note}</small>
+                              ))}
+                              {button}
+                              {!done &&
+                                details.skipped &&
+                                action.type === "spesa-lista" && (
+                                  <button
+                                    className="secondary-action"
+                                    disabled={thinking}
+                                    onClick={() =>
+                                      runAction(
+                                        { ...action, all: true },
+                                        actionKey(i, n),
+                                      )
+                                    }
+                                  >
+                                    Aggiungi tutti, anche quelli che hai già
+                                  </button>
+                                )}
+                            </div>
                           );
                         })}
                       </div>
@@ -2086,8 +2143,8 @@ export default function App() {
                 ))}
               </ol>
               <p className="footnote">
-                Ricetta dimostrativa. Verifica ingredienti, quantità e vincoli
-                personali prima di cucinare.
+                Verifica ingredienti, quantità e vincoli personali prima di
+                cucinare.
               </p>
               <Button
                 disabled={!available(state.foods, detail, detailServings)}

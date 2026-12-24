@@ -39,3 +39,40 @@ test("Fridgy gestisce dispensa, spesa e pasti solo dopo conferma", async ({
   expect((await state()).week).toHaveLength(1);
   expect((await state()).foods.at(-1).quantity).toBe(1);
 });
+
+test("gli ingredienti di una ricetta entrano uno per uno nella spesa", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Fridgy", exact: true }).click();
+  await page
+    .getByLabel("Messaggio per Fridgy")
+    .fill("Aggiungi alla lista spesa gli alimenti per preparare la carbonara");
+  await page.getByLabel("Invia messaggio").click();
+  const details = page.locator(".edit-details").last();
+  await expect(details.locator("li")).toContainText(["Guanciale", "Pecorino"]);
+  // The pantry already covers these: they are named, not bought again.
+  await expect(details).toContainText("Hai già in dispensa: Spaghetti, Uova");
+  await details.getByRole("button", { name: /alla spesa/ }).click();
+  await expect(details.getByRole("button", { name: /^Fatto/ })).toBeDisabled();
+  await expect(details.locator("li")).toContainText(["Guanciale", "Pecorino"]);
+  const names = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("ciby-v1")!).shopping.map(
+      (i: { name: string }) => i.name,
+    ),
+  );
+  expect(names).toContain("Guanciale");
+  expect(names.join()).not.toMatch(/alimenti|ingredienti/i);
+  await page.getByRole("button", { name: "Annulla", exact: true }).click();
+  await expect(
+    details.getByRole("button", { name: "Aggiungi 3 ingredienti alla spesa" }),
+  ).toBeEnabled();
+  // The person can still ask for everything.
+  await details.getByRole("button", { name: /anche quelli che hai/ }).click();
+  await expect(details.locator("li")).toHaveCount(5);
+  await expect(
+    details.getByRole("button", {
+      name: "Fatto · Aggiungi 5 ingredienti alla spesa",
+    }),
+  ).toBeDisabled();
+});
